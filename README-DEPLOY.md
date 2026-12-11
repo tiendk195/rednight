@@ -113,3 +113,50 @@ trình duyệt nhớ phiên (localStorage `rednight_auth`); nút **Thoát** trê
   của Render; traffic lớn bất thường thì tắt proxy ảnh (`CFG.imgProxy = false`)
   để ảnh load trực tiếp từ nguồn.
 - Custom domain + SSL free cho static site.
+
+## Lọc theo vùng miền (Nhật / Âu Mỹ / Việt / Đài / Thái / Latin / Hàn / Trung)
+
+Trang có thanh chọn vùng ngay dưới header. Bấm 1 vùng là toàn bộ lưới phim đổi sang
+đúng kho của vùng đó — **gộp song song nhiều nguồn** rồi bỏ trùng, không phải đổi tên
+category cho đẹp.
+
+### Nó chạy thế nào
+
+| File | Vai trò |
+|---|---|
+| `render.yaml` | 8 route `/api/` … `/api8/`, mỗi route là 1 nguồn MacCMS (proxy cùng-origin) |
+| `web/.api-proxy` | 8 dòng y hệt, để deploy kiểu VPS/nginx cũng ra đúng 8 block |
+| `web/region-map.js` | **tự sinh** — bảng `route + type_id` nào thuộc vùng nào (nạp trước `app.js`) |
+| `probe/region_probe.py` | dò từng nguồn, kiểm tra nội dung 10 phim mẫu, sinh `region-map.js` |
+| `scripts/update_routes.py` | đổi nguồn chết → cập nhật `render.yaml` + `.api-proxy` + gọi `region_probe` |
+
+Vì sao phải sinh tự động: `type_id` của "日本无码" mỗi nguồn một khác (aosikazy là 24,
+apilsbzy5 là 27…). Nguồn chết → đổi nguồn → `type_id` phải map lại, không hardcode được.
+
+### Hai kiểu vùng
+
+- **Theo category** (Nhật, Âu Mỹ, Trung): nguồn có sẵn mục `日本无码` / `欧美无码` / `国产主播`…
+  Script lấy 10 phim mẫu, chấm điểm theo kana/JAV/latin… để loại category gắn nhãn sai
+  (đã gặp: `fhapi9.com` để mục "欧美性爱" nhưng toàn phim JAV → bị loại).
+- **Theo từ khoá** (Việt, Đài, Thái, Latin, Hàn): nguồn không có category riêng, phim chỉ ghi
+  trong tên (`越南…`, `台湾SWAG…`). Script dò `?wd=越南` xem nguồn nào có bao nhiêu phim,
+  vùng đó = tìm theo từ khoá rồi gộp + bỏ trùng. Đây là lý do vùng Việt vẫn ra phim Việt
+  dù không nguồn nào có mục "Việt Nam".
+
+### Chạy tay
+
+```bash
+python3 probe/region_probe.py --report   # dò + in bảng, ghi web/region-map.js
+python3 scripts/update_routes.py         # đổi nguồn chết + sinh lại bảng vùng
+```
+
+Workflow `.github/workflows/update-sources.yml` đã chạy sẵn 04:30 mỗi ngày và commit cả
+`render.yaml`, `web/.api-proxy`, `web/region-map.js` → Render tự deploy. Nguồn chết là bảng
+vùng tự lành, không phải sửa tay.
+
+### Thêm / bớt vùng
+
+Sửa `CAT_RULES` (vùng có category) hoặc `KW_REGIONS` (vùng theo từ khoá) trong
+`probe/region_probe.py`, chạy lại script, commit `web/region-map.js`. Muốn thêm nguồn thứ 9
+thì thêm 1 route `/api9/` trong `render.yaml` + 1 dòng trong `web/.api-proxy` +
+`'/api9/'` vào `CFG.apis` trong `web/app.js`.
