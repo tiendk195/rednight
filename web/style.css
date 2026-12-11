@@ -261,6 +261,12 @@ img{display:block;max-width:100%}
 }
 @media (max-width:600px){
   .wrap{padding:0 13px}
+  /* Header hẹp: ẩn chữ thương hiệu, cho ô search co lại để nút menu luôn nằm trong màn hình */
+  .hd-in{gap:8px}
+  .brand-txt{display:none}
+  .search{min-width:0}
+  .search .ico{left:9px}
+  .search input{padding:0 30px 0 30px}
   .grid{grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:13px 9px}
   .c-name{font-size:12.5px}
   .player-mask{padding:0}
