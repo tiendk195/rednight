@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0809">
+<title>Đêm Đỏ · Phim 18+ HD, xem là chạy</title>
+<meta name="description" content="Kho phim người lớn hơn 230.000 video, chất lượng HD, xem online không cần đăng ký. Dành cho người trên 18 tuổi.">
+<meta name="rating" content="adult">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="/style.css?v=4">
+</head>
+<body>
+
+<header class="hd" id="hd">
+  <div class="wrap hd-in">
+    <a class="brand" href="#/" aria-label="Về trang chủ">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2s5.5 4.2 5.5 9.3A5.5 5.5 0 0 1 12 17a5.5 5.5 0 0 1-5.5-5.7C6.5 6.2 12 2 12 2z"/>
+          <path d="M12 22v-5"/>
+        </svg>
+      </span>
+      <span class="brand-txt"><b>ĐÊM ĐỎ</b><i>REDNIGHT</i></span>
+      <span class="age-tag" aria-label="Nội dung 18+">18+</span>
+    </a>
+
+    <form class="search" id="searchForm" role="search">
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+        <circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>
+      </svg>
+      <input id="q" type="search" placeholder="Tìm tên phim, mã, diễn viên…" autocomplete="off" aria-label="Tìm kiếm">
+      <button type="button" class="clr" id="clr" aria-label="Xoá" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </form>
+
+    <button class="refresh" id="refreshBtn" type="button" aria-label="Làm mới danh sách phim" title="Cập nhật phim mới">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/>
+      </svg>
+      <span>Làm mới</span>
+    </button>
+
+    <button class="menu-btn" id="menuBtn" aria-label="Mở danh mục" aria-expanded="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+    </button>
+  </div>
+
+  <nav class="cats" id="cats" aria-label="Danh mục"><div class="cats-in" id="catsIn"></div></nav>
+</header>
+
+<div class="wrap">
+  <section class="hero">
+    <div class="hero-in">
+      <span class="kicker">Kho phim người lớn · cập nhật mỗi ngày</span>
+      <h1>Xem là chạy. Không cần tài khoản.</h1>
+      <p>Hơn 230.000 video HD, đủ thể loại, mở lên bấm là phát — kể cả trên điện thoại.</p>
+      <div class="chips">
+        <span class="chip">HD 1080p</span>
+        <span class="chip">Không quảng cáo chen giữa</span>
+        <span class="chip">Tải nhanh</span>
+        <span class="chip chip-hot">18+</span>
+      </div>
+    </div>
+  </section>
+</div>
+
+<main id="app" class="wrap" role="main"></main>
+
+<footer class="ft">
+  <div class="wrap ft-in">
+    <span class="ft-brand">ĐÊM ĐỎ · REDNIGHT</span>
+    <span class="ft-note">Nội dung tổng hợp từ internet · Chỉ dành cho người từ 18 tuổi</span>
+  </div>
+</footer>
+
+<!-- Trình phát -->
+<div class="player-mask" id="pmask" hidden>
+  <div class="player-box" role="dialog" aria-modal="true" aria-label="Trình phát video">
+    <div class="player-hd">
+      <h3 id="pTitle">—</h3>
+      <button class="pclose" id="pclose" aria-label="Đóng trình phát">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="player-video">
+      <video id="video" controls playsinline preload="none"></video>
+      <div class="pfall" id="pfall" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+          <circle cx="12" cy="12" r="10"/><path d="M12 8v5M12 16h.01"/>
+        </svg>
+        <p id="pfWhy">Đường dẫn này đang không mở được</p>
+        <small id="pfTip">Nguồn phim đang lỗi, thử tập khác hoặc video khác</small>
+        <div class="pf-btns">
+          <button id="pfSwitch" type="button" hidden>Đổi đường dẫn</button>
+          <a id="pfLink" href="#" target="_blank" rel="noopener">Mở bằng trình phát ngoài</a>
+        </div>
+      </div>
+    </div>
+    <div class="eps" id="eps"></div>
+  </div>
+</div>
+
+<!-- Hộp xác nhận cập nhật -->
+<div class="cf-mask" id="cfmask" hidden>
+  <div class="cf-box" role="dialog" aria-modal="true" aria-labelledby="cfTitle">
+    <span class="cf-ico" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/>
+      </svg>
+    </span>
+    <h3 id="cfTitle">Cập nhật phim mới?</h3>
+    <p id="cfDesc">Tải lại danh sách phim mới nhất từ nguồn. Hệ thống cũng tự cập nhật mỗi 8 giờ.</p>
+    <div class="cf-btns">
+      <button type="button" class="ghost" id="cfNo">Huỷ</button>
+      <button type="button" class="primary" id="cfYes">Cập nhật ngay</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="/hls.min.js"></script>
+<script src="/app.js?v=4"></script>
+</body>
+</html>

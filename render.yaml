@@ -1,0 +1,31 @@
+# Render Blueprint — RedNight
+# Site tĩnh + 3 route rewrite làm proxy cùng-origin sang nguồn 苹果CMS (MacCMS).
+# Đổi nguồn phim = sửa 3 destination dưới đây (khớp web/.api-proxy) rồi push lại.
+services:
+  - type: web
+    name: rednight
+    runtime: static
+    staticPublishPath: ./web
+    headers:
+      - path: /*
+        name: Referrer-Policy
+        value: no-referrer
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /api/*
+        name: Cache-Control
+        value: no-store
+    routes:
+      # Dòng 1 của .api-proxy → /api/
+      - type: rewrite
+        source: /api/*
+        destination: https://apiyutu.com/api.php/provide/vod/*
+      # Dòng 2 → /api2/
+      - type: rewrite
+        source: /api2/*
+        destination: https://lbapi9.com/api.php/provide/vod/*
+      # Dòng 3 → /api3/
+      - type: rewrite
+        source: /api3/*
+        destination: https://slapibf.com/api.php/provide/vod/*
