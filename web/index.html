@@ -5,10 +5,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b0809">
 <title>Đêm Đỏ · Phim 18+ HD, xem là chạy</title>
-<meta name="description" content="Kho phim người lớn hơn 230.000 video, chất lượng HD, xem online không cần đăng ký. Dành cho người trên 18 tuổi.">
+<meta name="description" content="Kho phim người lớn hơn 230.000 video, chất lượng HD, xem online sau khi đăng nhập. Dành cho người trên 18 tuổi.">
 <meta name="rating" content="adult">
+<meta name="robots" content="noindex, nofollow">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-<link rel="stylesheet" href="/style.css?v=5">
+<link rel="stylesheet" href="/style.css?v=6">
 </head>
 <body>
 
@@ -42,6 +43,13 @@
       <span>Làm mới</span>
     </button>
 
+    <button class="refresh" id="logoutBtn" type="button" aria-label="Đăng xuất" title="Đăng xuất" hidden>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/>
+      </svg>
+      <span>Thoát</span>
+    </button>
+
     <button class="menu-btn" id="menuBtn" aria-label="Mở danh mục" aria-expanded="false">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
     </button>
@@ -54,7 +62,7 @@
   <section class="hero">
     <div class="hero-in">
       <span class="kicker">Kho phim người lớn · cập nhật mỗi ngày</span>
-      <h1>Xem là chạy. Không cần tài khoản.</h1>
+      <h1>Xem là chạy. Đăng nhập một lần là xong.</h1>
       <p>Hơn 230.000 video HD, đủ thể loại, mở lên bấm là phát — kể cả trên điện thoại.</p>
       <div class="chips">
         <span class="chip">HD 1080p</span>
@@ -136,6 +144,6 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="/hls.min.js"></script>
-<script src="/app.js?v=5"></script>
+<script src="/app.js?v=6"></script>
 </body>
 </html>

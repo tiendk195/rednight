@@ -3,6 +3,11 @@ const { chromium } = require('playwright');
   const b = await chromium.launch({ args: ['--no-sandbox','--autoplay-policy=no-user-gesture-required'] });
   const URL = 'https://rednight-k7q3.web.zaka.live/';
   const p = await b.newPage({ viewport: { width: 1440, height: 960 } });
+  // Qua cửa 18+: mật khẩu lấy từ biến môi trường GATE_PASS (không lưu trong repo)
+  if (process.env.GATE_PASS) {
+    const tok = require('crypto').createHash('sha256').update(`rednight$v1:${process.env.GATE_PASS}`).digest('hex');
+    await p.addInitScript(t => localStorage.setItem('rednight_auth', JSON.stringify({ u: 'admin', t })), tok);
+  }
   const errs = [];
   p.on('pageerror', e => errs.push('pageerror: ' + e.message));
   await p.goto(URL, { waitUntil: 'networkidle', timeout: 60000 });

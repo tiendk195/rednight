@@ -15,6 +15,16 @@ const CFG = {
   imgWidth: 300,             // thumbnail lưới
   imgWidthBig: 480,          // poster trang chi tiết
 
+  // Khóa 18+: bắt đăng nhập trước khi xem nội dung. Chỉ lưu hash SHA-256 có salt
+  // của mật khẩu — KHÔNG lưu mật khẩu gốc trong code. Đổi mật khẩu: tính hash mới
+  // bằng lệnh trong README-DEPLOY.md (mục "Đăng nhập") rồi thay giá trị hash dưới đây.
+  auth: {
+    user: 'admin',
+    salt: 'rednight$v1',
+    hash: 'dce34064908a9002cf1aa147a42a6098cb63216cdbcb04c1e3e37a1af7faf96d',
+    key: 'rednight_auth',    // localStorage nhớ phiên đã đăng nhập
+  },
+
   // ⚠️ 题材站必填：用户点了具体题材（黑人 / 校服 / 男男GV / 熟女…）时，
   // 把题材词写在这里，全站内容都会被限定在这个题材内。
   // 留空 = 通用站（展示源站全量）。不填会被部署闸门拦下来。
@@ -1221,13 +1231,75 @@ $('#pspeed').addEventListener('change', e => {
 
 window.addEventListener('hashchange', route);
 
+/* ── Khóa 18+: chặn nội dung đến khi đăng nhập đúng ── */
+async function sha256hex(str) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+  return [...new Uint8Array(buf)].map(x => x.toString(16).padStart(2, '0')).join('');
+}
+function authed() {
+  try {
+    const a = JSON.parse(localStorage.getItem(CFG.auth.key) || 'null');
+    return !!a && a.u === CFG.auth.user && a.t === CFG.auth.hash;
+  } catch (_) { return false; }
+}
+function gateShow() {
+  document.body.classList.add('locked');
+  const m = document.createElement('div');
+  m.className = 'gate';
+  m.innerHTML = `
+  <form class="gate-box" id="gateForm" autocomplete="off">
+    <span class="gate-mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="4" y="11" width="16" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>
+      </svg>
+    </span>
+    <h2>Nội dung 18+</h2>
+    <p>Đăng nhập để vào kho phim. Dành riêng cho người trên 18 tuổi.</p>
+    <input id="gateUser" type="text" placeholder="Tài khoản" aria-label="Tài khoản" required>
+    <input id="gatePass" type="password" placeholder="Mật khẩu" aria-label="Mật khẩu" required>
+    <button class="gate-btn" type="submit">Vào xem</button>
+    <small class="gate-err" id="gateErr" role="alert"></small>
+  </form>`;
+  document.body.appendChild(m);
+  $('#gateUser').focus();
+  m.addEventListener('submit', async e => {
+    e.preventDefault();
+    const err = $('#gateErr');
+    err.textContent = '';
+    try {
+      const u = $('#gateUser').value.trim();
+      const h = await sha256hex(CFG.auth.salt + ':' + $('#gatePass').value);
+      if (u === CFG.auth.user && h === CFG.auth.hash) {
+        localStorage.setItem(CFG.auth.key, JSON.stringify({ u, t: h }));
+        m.remove();
+        document.body.classList.remove('locked');
+        $('#logoutBtn').hidden = false;
+        startApp();
+      } else {
+        err.textContent = 'Sai tài khoản hoặc mật khẩu';
+        m.classList.remove('shake'); void m.offsetWidth; m.classList.add('shake');
+      }
+    } catch (_) {
+      err.textContent = 'Trình duyệt không hỗ trợ mã hoá — hãy mở trang qua https';
+    }
+  });
+}
+$('#logoutBtn').addEventListener('click', () => {
+  localStorage.removeItem(CFG.auth.key);
+  location.reload();
+});
+
 /* ── 启动 ───────────────────────────── */
-$('#app').innerHTML = skeleton();
-(async () => {
-  await loadCats();
-  if (/^#\/v\/\d+/.test(location.hash)) { route(); }
-  else { await load(true); }
-  paintSync();
-  autoSync();
-  setInterval(autoSync, 5 * 60 * 1000);   // 页面开着不动也每 5 phút kiểm tra 1 lần
-})();
+function startApp() {
+  $('#app').innerHTML = skeleton();
+  (async () => {
+    await loadCats();
+    if (/^#\/v\/\d+/.test(location.hash)) { route(); }
+    else { await load(true); }
+    paintSync();
+    autoSync();
+    setInterval(autoSync, 5 * 60 * 1000);   // 页面开着不动也每 5 phút kiểm tra 1 lần
+  })();
+}
+if (authed()) { $('#logoutBtn').hidden = false; startApp(); }
+else gateShow();

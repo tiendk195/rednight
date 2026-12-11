@@ -85,6 +85,22 @@ Docker ở `~/projects/rednight/fallback-docker/` (nginx trong container, config
 giống hệt VPS: UA giả lập Chrome + cache 5 phút). Push thư mục đó lên 1 repo
 riêng, trên Render tạo **New + → Web Service**, runtime tự nhận Docker.
 
+## Đăng nhập 18+ (khóa nội dung)
+
+Site bắt đăng nhập trước khi xem: `admin` / mật khẩu riêng. Đăng nhập đúng 1 lần,
+trình duyệt nhớ phiên (localStorage `rednight_auth`); nút **Thoát** trên header để đăng xuất.
+
+- Mật khẩu KHÔNG nằm trong code — chỉ có hash SHA-256 có salt (`rednight$v1:` + mật khẩu)
+  tại `CFG.auth` trong `web/app.js`.
+- **Đổi mật khẩu**: chạy lệnh dưới, dán kết quả vào `CFG.auth.hash` rồi push:
+  ```bash
+  python3 -c "import hashlib;print(hashlib.sha256(('rednight\$v1:'+__import__('getpass').getpass('mat khau moi: ')).encode()).hexdigest())"
+  ```
+- Đây là khóa **mức ngăn người lạ** (gate client-side): người biết URL nhưng không có
+  mật khẩu sẽ không xem được nội dung; không phải bảo mật máy chủ (file tĩnh vẫn tải
+  được nếu ai đó chủ ý mổ xẻ code). Đủ cho mục đích cá nhân.
+- Script kiểm thử `web/verify.js` qua cửa bằng biến môi trường: `GATE_PASS=... node verify.js`.
+
 ## Lưu ý chi phí
 
 - Static site `rednight`: **free**, luôn chạy (không sleep), 100GB băng
