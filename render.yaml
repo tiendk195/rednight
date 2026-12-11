@@ -1,6 +1,7 @@
 # Render Blueprint — RedNight
-# Site tĩnh + 3 route rewrite làm proxy cùng-origin sang nguồn 苹果CMS (MacCMS).
-# Đổi nguồn phim = sửa 3 destination dưới đây (khớp web/.api-proxy) rồi push lại.
+# Site tĩnh + 3 route rewrite làm proxy cùng-origin sang nguồn 苹果CMS (MacCMS)
+# + 1 service Python resize ảnh (img/imgproxy.py) đằng sau /img/*.
+# Đổi nguồn phim = sửa 3 destination /api* dưới đây (khớp web/.api-proxy) rồi push lại.
 services:
   - type: web
     name: rednight
@@ -24,8 +25,32 @@ services:
       # Dòng 2 → /api2/
       - type: rewrite
         source: /api2/*
-        destination: https://lbapi9.com/api.php/provide/vod/*
+        destination: https://dead.example.com/api.php/provide/vod/*
       # Dòng 3 → /api3/
       - type: rewrite
         source: /api3/*
         destination: https://slapibf.com/api.php/provide/vod/*
+      # Ảnh thumbnail → service resize (query ?u=&w= đi nguyên qua rewrite)
+      - type: rewrite
+        source: /img/*
+        destination: https://rednight-img.onrender.com/
+
+  # Service resize ảnh (webp ~300px). Free tier ngủ sau 15 phút không ai xem,
+  # lần vào đầu sau giấc ngủ chậm ~30-60s rồi bình thường; ảnh lỗi tự fallback
+  # về ảnh gốc ở trình duyệt (app.js img.onerror).
+  # ⚠️ Nếu Render đổi tên (rednight-img bị trùng) → sửa destination /img/* trên cho khớp.
+  - type: web
+    name: rednight-img
+    runtime: python
+    plan: free
+    rootDir: img
+    buildCommand: pip install -r requirements.txt
+    startCommand: IMG_HOST=0.0.0.0 IMG_PORT=${PORT} python3 imgproxy.py
+    healthCheckPath: /healthz
+    envVars:
+      - key: IMG_CACHE
+        value: /tmp/rednight-img-cache
+      - key: IMG_TTL
+        value: "86400"
+      - key: PYTHON_VERSION
+        value: "3.12.7"

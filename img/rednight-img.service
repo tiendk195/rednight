@@ -1,0 +1,30 @@
+# =====================================================================
+# rednight-img.service — service resize ảnh cho Đêm Đỏ
+# Cài: sudo cp img/rednight-img.service /etc/systemd/system/
+#      sudo systemctl daemon-reload && sudo systemctl enable --now rednight-img
+# =====================================================================
+[Unit]
+Description=RedNight image proxy (resize -> webp)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=www-data
+Group=www-data
+Environment=IMG_HOST=127.0.0.1
+Environment=IMG_PORT=8791
+Environment=IMG_CACHE=/var/cache/rednight-img
+ExecStart=/usr/bin/python3 /opt/rednight-img/imgproxy.py
+Restart=always
+RestartSec=3
+# giới hạn tài nguyên: site nhỏ, đừng để nó ăn hết RAM
+MemoryMax=384M
+TasksMax=64
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

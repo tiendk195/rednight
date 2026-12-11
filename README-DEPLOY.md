@@ -1,8 +1,19 @@
 # Deploy RedNight lên Render
 
-Site tĩnh, không build. Render đọc `render.yaml` và tự dựng: web tĩnh + 3 route
-rewrite `/api/` `/api2/` `/api3/` làm proxy cùng-origin (thay vai nginx trên VPS).
+Site tĩnh, không build. Render đọc `render.yaml` và tự dựng **2 service**:
+
+- `rednight` — web tĩnh + 3 route rewrite `/api/` `/api2/` `/api3/` làm proxy
+  cùng-origin (thay vai nginx trên VPS) + route `/img/*` trỏ sang service ảnh.
+- `rednight-img` — Python nhỏ chạy `img/imgproxy.py`: lấy ảnh gốc từ CDN nguồn,
+  resize về webp ~300px (nhẹ hơn 5-6 lần), trả kèm header cache 7 ngày. Kèm theo
+  lợi ích phụ: fetch server-side không gửi Referer nên **ảnh bị chống trả lien
+  (hotlink) của CDN nguồn vẫn hiện được** — ảnh qua browser trực tiếp thì bị chặn.
+
 Video m3u8 KHÔNG qua proxy — browser gọi thẳng CDN nguồn (như thiết kế gốc).
+
+Fallback: nếu service ảnh ngủ/chết, app.js v2 tự bỏ qua `/img/` và load ảnh gốc
+trực tiếp (`img.onerror`), hoặc tắt hẳn bằng cách sửa `CFG.imgProxy = false`
+trong `web/app.js` rồi push lại.
 
 ## Các bước
 
@@ -16,15 +27,20 @@ Video m3u8 KHÔNG qua proxy — browser gọi thẳng CDN nguồn (như thiết 
 
 2. **Render Dashboard** → https://dashboard.render.com
    - **New +** → **Blueprint** → chọn repo `rednight` → **Connect**
-   - Render đọc `render.yaml`, hiện 1 static site tên `rednight` → **Apply**
-   - Đợi ~1 phút build → site sống tại `https://rednight.onrender.com`
-     (trùng tên thì Render thêm số đuôi, xem URL trên dashboard)
+   - Render đọc `render.yaml`, hiện 2 service (`rednight` + `rednight-img`)
+     → **Apply**
+   - Đợi ~2-3 phút build → site sống tại `https://rednight.onrender.com`
+     (trùng tên thì Render thêm số đuôi, xem URL trên dashboard).
+     **Nếu service ảnh bị đổi tên** (vd `rednight-img-x4k2`) → sửa
+     `destination:` của route `/img/*` trong `render.yaml` cho khớp rồi push.
 
 3. **Kiểm tra sống chết:**
 
    ```bash
    curl -s "https://<url-site>/api/?ac=list" | head -c 200
    # PHẢI thấy {"list":[...],"class":[...]}
+   curl -s "https://<url-site>/img/?u=https://www.google.com/favicon.ico&w=60" -o /dev/null -w '%{http_code} %{content_type}\n'
+   # PHẢI thấy 200 image/webp (hoặc 302 khi ảnh nguồn không lấy được)
    ```
 
    Mở site, bấm 1 phim, xem video phát thật (console không đỏ).
@@ -71,7 +87,13 @@ riêng, trên Render tạo **New + → Web Service**, runtime tự nhận Docker
 
 ## Lưu ý chi phí
 
-- Static site: **free**, luôn chạy (không sleep như web service), 100GB băng
-  thông/tháng. Ảnh bìa KHÔNG qua Render (browser load trực tiếp từ nguồn),
-  nên 100GB là rất dư.
+- Static site `rednight`: **free**, luôn chạy (không sleep), 100GB băng
+  thông/tháng. Chỉ trả JSON API (nhỏ) — rất dư.
+- Service ảnh `rednight-img`: plan **free** nhưng là web service nên
+  **ngủ sau 15 phút** không ai xem; lần vào đầu sau giấc ngủ chậm ~30-60s
+  (ảnh hiện chậm một đợt rồi bình thường). Free tier dùng chung 750 giờ
+  instance/tháng — 1 service chạy 24/7 tốn ~744 giờ, vừa đủ 1 cái.
+- Băng thông ảnh (webp ~15-40KB/tấm, browser cache 7 ngày) tính vào 100GB
+  của Render; traffic lớn bất thường thì tắt proxy ảnh (`CFG.imgProxy = false`)
+  để ảnh load trực tiếp từ nguồn.
 - Custom domain + SSL free cho static site.

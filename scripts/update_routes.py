@@ -34,12 +34,17 @@ def with_wild(url):
     return canonical(url) + "/*"
 
 
+# Chỉ khớp block rewrite /api*/ — đừng đụng vào route /img/* (service ảnh).
+# destination đầy đủ có đuôi /* (wildcard truyền phần path của /api/*);
+# so sánh với nguồn dò được qua canonical().
+RE_API_BLOCK = re.compile(
+    r"(source:\s*/api\d*/\*\s*\n\s*destination:\s*)(https?://\S+)")
+
+
 def main():
     with open(RENDER_YAML, encoding="utf-8") as f:
         text = f.read()
-    # destination đầy đủ có đuôi /* (wildcard truyền phần path của /api/*);
-    # so sánh với nguồn dò được qua canonical().
-    cur = re.findall(r"destination:\s*(https?://\S+)", text)
+    cur = [m.group(2) for m in RE_API_BLOCK.finditer(text)]
     if len(cur) < MIN_SOURCES:
         sys.exit(f"render.yaml chỉ có {len(cur)} route rewrite, cần {MIN_SOURCES}")
     cur_base = [canonical(d) for d in cur]
@@ -80,8 +85,7 @@ def main():
         return
 
     it = iter(new)
-    out = re.sub(r"(destination:\s*)(https?://\S+)",
-                 lambda m: m.group(1) + next(it), text)
+    out = RE_API_BLOCK.sub(lambda m: m.group(1) + next(it), text)
     with open(RENDER_YAML, "w", encoding="utf-8") as f:
         f.write(out)
     print("Đã đổi nguồn:")

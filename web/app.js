@@ -9,6 +9,12 @@ const CFG = {
   hotCats: 14,               // so muc toi da tren thanh danh muc
   autoSyncHours: 8,          // tu dong cap nhat phim moi moi 8 tieng
 
+  // Ảnh bìa đi qua proxy resize của site (img/imgproxy.py) → webp ~300px, nhẹ hơn 5-6 lần.
+  // Chưa dựng service thì đổi thành false, ảnh tự lấy trực tiếp từ nguồn.
+  imgProxy: true,
+  imgWidth: 300,             // thumbnail lưới
+  imgWidthBig: 480,          // poster trang chi tiết
+
   // ⚠️ 题材站必填：用户点了具体题材（黑人 / 校服 / 男男GV / 熟女…）时，
   // 把题材词写在这里，全站内容都会被限定在这个题材内。
   // 留空 = 通用站（展示源站全量）。不填会被部署闸门拦下来。
@@ -22,6 +28,26 @@ const $ = (s, p = document) => p.querySelector(s);
 const $$ = (s, p = document) => [...p.querySelectorAll(s)];
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+// bỏ dấu tiếng Việt + lowercase, để so khớp từ điển
+const deaccent = s => String(s ?? '')
+  .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+  .replace(/đ/g, 'd').replace(/Đ/g, 'D')
+  .toLowerCase().trim();
+
+const fmtTime = s => {
+  s = Math.max(0, Math.floor(+s || 0));
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60;
+  return h ? `${h}:${String(m).padStart(2, '0')}:${String(x).padStart(2, '0')}`
+           : `${m}:${String(x).padStart(2, '0')}`;
+};
+
+// ảnh: qua proxy resize của site, lỗi thì tự quay về ảnh gốc
+const imgUrl = (u, w = CFG.imgWidth) => {
+  if (!u) return '';
+  if (!CFG.imgProxy || !/^https?:\/\//i.test(u)) return u;
+  return `/img/?u=${encodeURIComponent(u)}&w=${w}`;
+};
 
 async function api(params, allowFailover = true) {
   const u = new URL(CFG.apis[S.line], location.origin);
@@ -55,7 +81,10 @@ const S = {
   cat: '', kw: '', page: 1, pages: 1, total: 0, list: [], cats: [], loading: false,
   detail: null,
   line: 0, dead: new Set(),   // line=当前线路下标，dead=已确认不可用的线路
+  listLine: 0,               // 当前列表是用哪条线路拉的（防止换源后 ID 混着用）
+  searchTerms: [],           // từ khoá đã dịch sang tiếng Trung
   refreshing: false,
+  resumeLine: 0,
 };
 
 /* ── 骨架屏 ─────────────────────────── */
@@ -83,7 +112,7 @@ function card(v) {
     <div class="thumb">
       ${code ? `<span class="badge badge-tag">${esc(code[0])}</span>` : ''}
       ${tag ? `<span class="badge badge-hd">${esc(tag)}</span>` : ''}
-      <img data-src="${esc(v.vod_pic || '')}" alt="${esc(v.vod_name)}" loading="lazy">
+      <img data-src="${esc(imgUrl(v.vod_pic))}" data-raw="${esc(v.vod_pic || '')}" alt="${esc(v.vod_name)}" loading="lazy">
       <span class="play-hint"><span>
         <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
       </span></span>
@@ -104,13 +133,185 @@ const io = new IntersectionObserver(es => {
     io.unobserve(img);
     const src = img.dataset.src;
     if (!src) return;
-    img.src = src;
     img.onload = () => img.classList.add('in');
-    img.onerror = () => { img.style.display = 'none'; };
+    // proxy 挂了 / 图 404 → 退回 ảnh gốc，绝不留一块空图
+    img.onerror = () => {
+      const raw = img.dataset.raw;
+      if (raw && img.src !== raw) { img.removeAttribute('data-raw'); img.src = raw; }
+      else img.style.display = 'none';
+    };
+    img.src = src;
   });
 }, { rootMargin: '260px' });
 
 const bindLazy = root => $$('img[data-src]', root).forEach(i => io.observe(i));
+
+/* ── 搜索：Việt → Trung ─────────────── */
+// Nguồn phim là tiếng Trung. Người xem gõ "vú to", "không che" mà search thẳng thì ra 0 kết quả.
+// Bảng dưới đây dịch từ khoá Việt sang từ tương ứng bên nguồn (key đã bỏ dấu).
+const VI_ZH = {
+  // che / không che / phụ đề
+  'khong che': '无码', 'uncensored': '无码', 'co che': '有码', 'censored': '有码',
+  'phu de': '字幕', 'vietsub': '字幕', 'viet sub': '字幕', 'sub viet': '字幕', 'khong phu de': '无字幕',
+  'jav': 'JAV', 'hd': 'HD', 'full hd': 'HD', '4k': '4K',
+  // hành vi
+  'loạn luân': '乱伦', 'loan luan': '乱伦', 'ngoai tinh': '出轨', 'ngoại tình': '出轨',
+  'cuong hiep': '强奸', 'hiep dam': '强奸', 'hiep dam tap the': '轮奸', 'tap the hiep dam': '轮奸',
+  'quay len': '偷拍', 'trom quay': '偷拍', 'tu quay': '自拍', 'quay lai': '自拍',
+  'khau dam': '口交', 'oral': '口交', 'liem': '舔', 'xuat tinh': '射精',
+  'xuat trong': '中出', 'creampie': '中出', 'xuat ngoai': '颜射', 'nuot tinh': '吞精',
+  'anal': '肛交', 'duong hau': '肛交', '3p': '3P', 'thac loan': '3P', 'tap the': '群交',
+  'sm': 'SM', 'bung troi': '捆绑', 'troi': '捆绑', 'bao dam': '调教', 'ban tinh': '调教',
+  // tuổi / ngoại hình
+  'hoc sinh': '学生', 'nu sinh': '学生', 'sinh vien': '大学生',
+  'tre': '少女', 'thieu nu': '少女', 'non': '萝莉', 'loli': '萝莉',
+  'may bay ba gia': '熟女', 'gai gia': '熟女', 'chi dep': '熟女', 'milf': '熟女', 'chinh chin': '熟女',
+  'nguc to': '巨乳', 'vu to': '巨乳', 'buoi to': '巨乳', 'big tits': '巨乳',
+  'nguc nho': '贫乳', 'vu nho': '贫乳', 'mong to': '美臀',
+  'chan dai': '长腿', 'da trang': '白皙', 'toc dai': '长发',
+  'xinh dep': '美女', 'gai xinh': '美女', 'my nu': '美女', 'dep gai': '美女',
+  'de thuong': '可爱', 'cute': '可爱', 'quyen ru': '诱惑', 'sexy': '性感', 'goi cam': '性感',
+  // trang phục
+  'dong phuc': '制服', 'dong phuc hoc sinh': '学生制服', 'tat': '丝袜', 'vo': '丝袜',
+  'ol': 'OL', 'van phong': 'OL', 'cong so': 'OL', 'noi y': '内衣', 'do lot': '内衣', 'lingerie': '内衣',
+  'bikini': '比基尼', 'boi loi': '泳装',
+  // nghề
+  'giao vien': '女教师', 'nu giao vien': '女教师', 'y ta': '护士', 'nurse': '护士',
+  'canh sat': '女警', 'nu canh sat': '女警', 'tiep vien': '空姐', 'thu ky': '秘书',
+  'nguoi mau': '模特', 'model': '模特', 'dien vien': '演员', 'idol': '偶像',
+  'gai goi': '妓女', 'massage': '按摩', 'spa': 'spa',
+  // quan hệ
+  'vo nguoi ta': '人妻', 'vo chong': '夫妻', 'nhan tinh': '情人',
+  'me ke': '继母', 'me ghe': '继母', 'chi dau': '嫂子', 'em dau': '弟媳',
+  'em gai': '妹妹', 'chi gai': '姐姐', 'me': '母亲', 'con gai': '女儿',
+  'gia dinh': '家庭', 'hang xom': '邻居', 'dong nghiep': '同事', 'ban than': '闺蜜',
+  'ban trai': '男友', 'ban gai': '女友', 'chong': '丈夫',
+  'me don than': '单亲妈妈', 'goa phu': '寡妇',
+  'dong tinh nu': '女同', 'lesbian': '女同', 'dong tinh nam': '男同', 'gay': '男同',
+  // quốc gia / thể loại
+  'nhat ban': '日本', 'japan': '日本', 'japanese': '日本', 'trung quoc': '中国', 'china': '中国',
+  'han quoc': '韩国', 'korea': '韩国', 'viet nam': '越南', 'au my': '欧美', 'phuong tay': '欧美',
+  'chau a': '亚洲', 'asian': '亚洲', 'dai loan': '台湾', 'hong kong': '香港', 'thai lan': '泰国',
+  'hoat hinh': '动漫', 'anime': '动漫', 'hentai': '动漫', 'co trang': '古装',
+  'phim cap 3': '三级', 'phim 18': '18+',
+  'moi nhat': '最新', 'hot': '热门', 'noi tieng': '热门', 'popular': '热门', 'xem nhieu': '热门',
+  'tuyen chon': '精选', 'khoa than': '裸', 'nude': '裸', 'live': '直播', 'livestream': '直播',
+  'khach san': '酒店', 'phong tam': '厕所', 'nha ve sinh': '厕所', 'ngoai troi': '户外', 'xe hoi': '车震',
+};
+
+const ZH_KEYS = Object.keys(VI_ZH).sort((a, b) => b.length - a.length);
+
+// dịch 1 câu tiếng Việt sang các từ khoá tiếng Trung (tối đa 4 cụm)
+function viToZh(kw) {
+  let s = ' ' + deaccent(kw).replace(/[^a-z0-9\u4e00-\u9fa5]+/g, ' ').replace(/\s+/g, ' ').trim() + ' ';
+  if (s.trim() === '') return [];
+  const out = [];
+  for (const k of ZH_KEYS) {
+    if (out.length >= 4) break;
+    const re = new RegExp('(^| )' + k + '( |$)');
+    if (re.test(s)) {
+      out.push(VI_ZH[k]);
+      s = s.replace(re, ' ');
+    }
+  }
+  return out;
+}
+
+const searchQueries = kw => {
+  const raw = String(kw || '').trim();
+  if (!raw) return [];
+  const zh = viToZh(raw);
+  return zh.length ? [...new Set(zh)] : [raw];
+};
+
+// tìm song song cả 3 nguồn, gộp + bỏ trùng (cùng phim ở nhiều nguồn chỉ hiện 1)
+async function searchAll(kw) {
+  const terms = searchQueries(kw);
+  const seen = new Map();
+  let order = 0;
+  const jobs = [];
+  CFG.apis.forEach((base, li) => {
+    terms.forEach(t => {
+      const u = new URL(base, location.origin);
+      u.searchParams.set('ac', 'videolist');
+      u.searchParams.set('wd', t);
+      u.searchParams.set('pagesize', 48);
+      jobs.push(fetch(u, { headers: { Accept: 'application/json' } })
+        .then(r => (r.ok ? r.json() : null))
+        .catch(() => null));
+    });
+  });
+  const res = await Promise.all(jobs);
+  for (const d of res) {
+    if (!d?.list) continue;
+    for (const v of d.list) {
+      const k = codeOf(v.vod_name) || normName(v.vod_name);
+      if (!k) continue;
+      const cur = seen.get(k);
+      if (cur) {
+        cur.score += 1;
+        // bản ghi nào có ảnh / metadata đầy đủ hơn thì lấy
+        if ((!cur.v.vod_pic && v.vod_pic) || (!cur.v.vod_play_url && v.vod_play_url)) cur.v = v;
+      } else {
+        seen.set(k, { v, score: 1, order: order++ });
+      }
+    }
+  }
+  const items = [...seen.values()]
+    .sort((a, b) => b.score - a.score || a.order - b.order)
+    .map(x => x.v);
+  return { items, terms };
+}
+
+const HOT_KWS = ['Không che', 'Vú to', 'Loạn luân', 'Học sinh', 'Vợ người ta', 'JAV',
+  'SM', 'Đồng tính nữ', 'Máy bay bà già', 'Phụ đề', 'Xe hơi', 'Ngoại tình'];
+
+const sugBox = () => `<div class="sug">
+  <p class="sug-t">Thử mấy từ khoá đang hot:</p>
+  <div class="sug-list">${HOT_KWS.map(k =>
+    `<button type="button" class="chip chip-kw" data-kw="${esc(k)}">${esc(k)}</button>`).join('')}</div>
+  <small class="sug-n">Gõ tiếng Việt không dấu hay có dấu đều được — hệ thống tự dịch sang từ khoá của nguồn.</small>
+</div>`;
+
+/* ── Lịch sử xem (Xem tiếp) ─────────── */
+const HKEY = 'rednight_hist';
+const histAll = () => {
+  try { const a = JSON.parse(localStorage.getItem(HKEY) || '[]'); return Array.isArray(a) ? a : []; }
+  catch (_) { return []; }
+};
+const histGet = id => histAll().find(x => String(x.id) === String(id)) || null;
+function histPut(rec) {
+  const list = histAll().filter(x => String(x.id) !== String(rec.id));
+  list.unshift(rec);
+  try { localStorage.setItem(HKEY, JSON.stringify(list.slice(0, 24))); } catch (_) {}
+}
+function histDel(id) {
+  try { localStorage.setItem(HKEY, JSON.stringify(histAll().filter(x => String(x.id) !== String(id)))); }
+  catch (_) {}
+}
+
+function histCard(h) {
+  const pct = h.d > 0 ? Math.min(100, Math.round(h.t / h.d * 100)) : 0;
+  return `<div class="hist-item" data-id="${esc(h.id)}">
+    <div class="hist-thumb">
+      <img data-src="${esc(imgUrl(h.pic))}" data-raw="${esc(h.pic || '')}" alt="${esc(h.name)}" loading="lazy">
+      <span class="hist-bar"><i style="width:${pct}%"></i></span>
+      <span class="hist-go"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span>
+    </div>
+    <div class="hist-name">${esc(h.name)}</div>
+    <div class="hist-sub">${esc(fmtTime(h.t))}${h.d ? ' / ' + esc(fmtTime(h.d)) : ''}${h.epName ? ' · ' + esc(h.epName) : ''}</div>
+    <button type="button" class="hist-del" data-del="${esc(h.id)}" aria-label="Xoá khỏi danh sách">✕</button>
+  </div>`;
+}
+
+function histRow() {
+  const h = histAll().slice(0, 10);
+  if (!h.length) return '';
+  return `<section class="hist">
+    <div class="sec-hd"><h2>Xem tiếp</h2><span class="meta">Mở lại đúng chỗ đang xem</span></div>
+    <div class="hist-list">${h.map(histCard).join('')}</div>
+  </section>`;
+}
 
 /* ── 分类 ───────────────────────────── */
 // 苹果CMS 只有 ac=list 会返回 class 分类表，videolist 不带，所以单独拉一次
@@ -148,6 +349,7 @@ function leafCats(all) {
 
 function renderCats() {
   const box = $('#catsIn');
+  if (!box) return;
   const items = [{ type_id: '', type_name: 'Tất cả' }, ...S.cats.slice(0, CFG.hotCats)];
   box.innerHTML = items.map(c =>
     `<button class="cat${String(c.type_id) === String(S.cat) ? ' on' : ''}" data-id="${c.type_id}">${esc(c.type_name)}</button>`
@@ -163,13 +365,28 @@ async function load(reset = false) {
   if (reset) { S.page = 1; S.list = []; app.innerHTML = skeleton(); }
 
   try {
+    // ── 有 từ khoá → tìm song song 3 nguồn + dịch Việt→Trung ──
+    if (S.kw) {
+      const { items, terms } = await searchAll(S.kw);
+      S.searchTerms = terms;
+      S.list = items;
+      S.total = items.length;
+      S.pages = 1;
+      S.page = 1;
+      S.listLine = S.line;
+      render();
+      return;
+    }
+
     // videolist 返回完整字段（含 vod_pic 封面 + vod_play_url 播放地址）；
     // ac=list 只有 8 个字段没有图，用它列表页会全是空白
     // pagesize 是苹果CMS 控制每页条数的参数（不是 limit）；不支持的源会自动忽略，无害
     // 题材站：topic 始终参与筛选，用户搜索时叠加在题材之内
-    const wd = [CFG.topic, S.kw].filter(Boolean).join(' ') || null;
+    const wd = CFG.topic || null;
     const d = await api({ ac: 'videolist', pg: S.page, pagesize: CFG.pageSize,
                           t: (CFG.topic ? null : (S.cat || null)), wd });
+    // 半路 failover 到别的源 → 前一页的 ID 属于另一个源，混着点会「打不开」，直接重来
+    if (S.listLine !== S.line) { S.list = []; S.listLine = S.line; }
     S.pages = d.pagecount || 1;
     S.total = d.total || 0;
     S.list.push(...(d.list || []));
@@ -194,14 +411,20 @@ function render() {
   const app = $('#app');
   S.view = 'home';
   if (!S.list.length) {
-    app.innerHTML = state('empty', S.kw ? `Không tìm thấy “${S.kw}”` : 'Mục này hiện chưa có video', 'Thử từ khoá hoặc mục khác nhé');
+    app.innerHTML = (S.kw
+      ? state('empty', `Không tìm thấy “${S.kw}”`, 'Thử từ khoá khác, hoặc bấm một gợi ý bên dưới')
+      : state('empty', 'Mục này hiện chưa có video', 'Thử từ khoá hoặc mục khác nhé')) + sugBox();
     return;
   }
+  const atHome = !S.kw && !S.cat && S.page === 1;
   const title = S.kw ? `Tìm: ${S.kw}` : (S.cats.find(c => String(c.type_id) === String(S.cat))?.type_name || 'Mới cập nhật');
+  const translated = S.kw && S.searchTerms.length && deaccent(S.searchTerms.join(' ')) !== deaccent(S.kw)
+    ? ` · <span class="tr-note">đã dịch: ${esc(S.searchTerms.join(' + '))}</span>` : '';
   app.innerHTML = `
+    ${atHome ? histRow() : ''}
     <div class="sec-hd">
       <h2>${esc(title)}</h2>
-      <span class="meta">${S.total.toLocaleString()} video · Trang ${S.page}/${S.pages} · <span id="syncInfo">${syncLabel()}</span></span>
+      <span class="meta">${S.total.toLocaleString()} video${S.pages > 1 ? ` · Trang ${S.page}/${S.pages}` : ''}${translated} · <span id="syncInfo">${syncLabel()}</span></span>
     </div>
     <div class="grid">${S.list.map(card).join('')}</div>
     ${S.page < S.pages ? '<div class="more"><button id="moreBtn">Xem thêm</button></div>' : ''}`;
@@ -256,6 +479,7 @@ async function doRefresh(manual = false) {
 
     if (atHome) {
       S.list = list;
+      S.listLine = S.line;
       S.total = d.total || S.total;
       S.pages = d.pagecount || S.pages;
       render();
@@ -316,24 +540,35 @@ const normName = t => String(t || '').toLowerCase().replace(/[^a-z0-9\u4e00-\u9f
 const actorChips = list => list
   .map(a => `<button type="button" class="actor" data-name="${esc(a)}">${esc(a)}</button>`).join('');
 
-// 解析播放地址：多线路用 $$$ 分隔，集用 # 分隔，集名/地址用 lastIndexOf('$') 切
-function parseEps(playUrl) {
-  const line0 = String(playUrl || '').split('$$$')[0];
-  return line0.split('#').map(s => {
+// 播放地址：多线路用 $$$ 分隔，每线路内集用 # 分隔，集名/地址用最后一个 $ 切
+// ⚠️ 原来只取第一条线路，线路 1 挂了整部片就「死」了 —— 现在把全部线路都留着，播放器里可切
+function parseLines(playUrl) {
+  const raw = String(playUrl || '').trim();
+  if (!raw) return [];
+  return raw.split('$$$').map(seg => seg.split('#').map(s => {
     const i = s.lastIndexOf('$');
     if (i < 0) return null;
     const url = s.slice(i + 1).trim();
-    return url ? { name: s.slice(0, i).replace(/\$/g, '').trim() || 'Phát', url } : null;
-  }).filter(Boolean);
+    if (!url) return null;
+    return { name: s.slice(0, i).replace(/\$/g, '').trim() || 'Phát', url };
+  }).filter(Boolean)).filter(l => l.length);
 }
+
+const lineNames = from => String(from || '').split('$$$').map(s => s.trim()).filter(Boolean);
+
+// giữ tên cũ cho chỗ khác dùng (chỉ lấy线路 đầu)
+const parseEps = playUrl => parseLines(playUrl)[0] || [];
 
 function detailHTML(v) {
   const name = v.vod_name || 'Phim';
   const desc = cleanText(v.vod_content);
   const actors = people(v.vod_actor);
   const dirs = people(v.vod_director);
-  const eps = parseEps(v.vod_play_url);
+  const lines = parseLines(v.vod_play_url);
+  const eps = lines[0] || [];
+  const epTotal = lines.reduce((n, l) => Math.max(n, l.length), 0);
   const score = String(v.vod_score || '');
+  const hist = histGet(v.vod_id);
   const pills = [
     v.vod_year ? `<span class="pill">${esc(v.vod_year)}</span>` : '',
     v.vod_area ? `<span class="pill">${esc(v.vod_area)}</span>` : '',
@@ -350,7 +585,7 @@ function detailHTML(v) {
 
   <div class="detail">
     <div class="d-poster">
-      <img data-src="${esc(v.vod_pic || '')}" alt="${esc(name)}" loading="eager">
+      <img data-src="${esc(imgUrl(v.vod_pic, CFG.imgWidthBig))}" data-raw="${esc(v.vod_pic || '')}" alt="${esc(name)}" loading="eager">
       <span class="badge badge-tag">18+</span>
       ${v.vod_remarks ? `<span class="badge badge-hd">${esc(v.vod_remarks)}</span>` : ''}
     </div>
@@ -377,9 +612,10 @@ function detailHTML(v) {
       <div class="d-actions">
         <button class="btn-play" id="dPlay" type="button">
           <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
-          Xem phim
+          ${hist ? `Xem tiếp ${fmtTime(hist.t)}` : 'Xem phim'}
         </button>
-        <span class="d-count">${eps.length} tập${v.vod_total ? " · " + esc(v.vod_total) + " lượt xem" : ""}</span>
+        ${hist && hist.t > 5 ? `<button class="btn-again" id="dFromStart" type="button">Xem từ đầu</button>` : ''}
+        <span class="d-count">${epTotal} tập${lines.length > 1 ? ` · ${lines.length} nguồn` : ''}${v.vod_total ? " · " + esc(v.vod_total) + " lượt xem" : ""}</span>
       </div>
 
       ${eps.length > 1 ? `<div class="d-eps">${eps.map((e, i) =>
@@ -399,7 +635,6 @@ async function renderDetail(id) {
   S.view = 'detail';
   S.detail = { vod_id: String(id) };
   const app = $('#app');
-  S.view = 'detail';
   app.innerHTML = detailSkeleton();
   window.scrollTo({ top: 0 });
 
@@ -419,9 +654,23 @@ async function renderDetail(id) {
   app.innerHTML = detailHTML(v);
   bindLazy(app);
   const img = $('.d-poster img', app);
-  if (img) { img.onload = () => img.classList.add('in'); img.onerror = () => { img.style.display = 'none'; }; }
+  if (img) {
+    img.onload = () => img.classList.add('in');
+    img.onerror = () => {
+      const raw = img.dataset.raw;
+      if (raw && img.src !== raw) { img.removeAttribute('data-raw'); img.src = raw; }
+      else img.style.display = 'none';
+    };
+  }
   loadRelated(v);
   enrichDetail(v);
+
+  // bấm "Xem tiếp" từ danh sách lịch sử → mở phim rồi vào thẳng chỗ đang xem
+  if (String(S.pendingAuto?.id) === String(id)) {
+    const p = S.pendingAuto; S.pendingAuto = null;
+    S.resumeLine = p.line || 0;
+    play(id, v, p.ep || 0, p.t || 0);
+  }
 }
 
 async function loadRelated(v) {
@@ -518,12 +767,16 @@ function applyEnrich(v) {
 
 /* ── 播放 ───────────────────────────── */
 let hls = null;
-async function play(id, preloaded = null, epIndex = 0) {
+// trạng thái trình phát hiện tại (dùng cho đổi线路 / 自动下一集 / lưu tiến độ)
+const P = { vod: null, lines: [], names: [], lineIdx: 0, epIdx: 0, startAt: 0, dur: 0 };
+
+async function play(id, preloaded = null, epIndex = 0, startAt = 0) {
   const mask = $('#pmask');
   mask.hidden = false;
   document.body.style.overflow = 'hidden';
   $('#pTitle').textContent = 'Đang tải…';
   $('#eps').innerHTML = '';
+  $('#plines').innerHTML = '';
   hideFallback();
 
   try {
@@ -538,19 +791,96 @@ async function play(id, preloaded = null, epIndex = 0) {
     if (!v) throw new Error('no data');
     $('#pTitle').textContent = v.vod_name || 'Phát';
 
-    const eps = parseEps(v.vod_play_url);
-    if (!eps.length) throw new Error('no source');
+    const lines = parseLines(v.vod_play_url);
+    if (!lines.length) throw new Error('no source');
 
-    const start = Math.min(Math.max(0, epIndex), eps.length - 1);
-    if (eps.length > 1) {
-      $('#eps').innerHTML = eps.map((e, i) =>
-        `<button class="ep${i === start ? ' on' : ''}" data-u="${esc(e.url)}">${esc(e.name)}</button>`).join('');
-    }
-    src(eps[start].url);
+    P.vod = v;
+    P.lines = lines;
+    P.names = lineNames(v.vod_play_from);
+    P.lineIdx = Math.min(Math.max(0, S.resumeLine || 0), lines.length - 1);
+    P.startAt = startAt || 0;
+    P.dur = 0;
+    S.resumeLine = 0;
+
+    renderLines();
+    playEp(epIndex);
+    updatePlayBtn();
   } catch (e) {
     $('#pTitle').textContent = 'Đang phát';
     showFallback('', 'Video này hiện chưa có nguồn phát', 'Chọn video khác thử nhé, các phim khác vẫn xem bình thường');
   }
+}
+
+// tên nguồn: vod_play_from toàn mã kỹ thuật (ytm3u8, lzm3u8…) → hiện "Nguồn N" cho dễ hiểu
+function lineLabel(i) {
+  return 'Nguồn ' + (i + 1);
+}
+function lineTitle(i) {
+  return (P.names[i] || '').trim();
+}
+
+// thanh chọn线路 (chỉ hiện khi phim có >1 đường) + tốc độ phát
+function renderLines() {
+  const box = $('#plines');
+  if (!box) return;
+  const multi = P.lines.length > 1;
+  box.innerHTML = P.lines.map((_, i) => {
+    const nm = lineLabel(i), full = lineTitle(i);
+    return `<button type="button" class="pline${i === P.lineIdx ? ' on' : ''}" data-i="${i}"${full ? ` title="${esc(full)}"` : ''}>${esc(nm)}</button>`;
+  }).join('');
+  box.hidden = !multi;
+  $('#pbar').hidden = false;
+}
+
+function renderEps() {
+  const eps = P.lines[P.lineIdx] || [];
+  $('#eps').innerHTML = eps.length > 1
+    ? eps.map((e, i) => `<button class="ep${i === P.epIdx ? ' on' : ''}" data-i="${i}">${esc(e.name)}</button>`).join('')
+    : '';
+}
+
+function playEp(i) {
+  const eps = P.lines[P.lineIdx] || [];
+  if (!eps.length) return;
+  const idx = Math.min(Math.max(0, i), eps.length - 1);
+  P.epIdx = idx;
+  renderEps();
+  const seek = P.startAt > 5 ? P.startAt : 0;
+  P.startAt = 0;
+  src(eps[idx].url, seek);
+}
+
+function switchEpisode(i) {
+  if (i === P.epIdx) return;
+  P.startAt = 0;
+  playEp(i);
+  saveHist(0, true);
+}
+
+let lastSave = 0;
+function saveHist(t, force = false) {
+  const v = P.vod;
+  if (!v) return;
+  const now = Date.now();
+  if (!force && now - lastSave < 4000) return;
+  lastSave = now;
+  const d = P.dur || 0;
+  if (!force && t < 5) return;
+  if (d > 0 && t / d > 0.97) { histDel(v.vod_id); return; }   // xem gần hết thì bỏ khỏi "Xem tiếp"
+  const epName = (P.lines[P.lineIdx] || [])[P.epIdx]?.name || '';
+  histPut({
+    id: v.vod_id, name: v.vod_name || 'Phim', pic: v.vod_pic || '',
+    t: Math.floor(t), d: Math.floor(d), ep: P.epIdx, line: P.lineIdx, epName,
+    type_id: v.type_id || '', ts: now,
+  });
+}
+
+function updatePlayBtn() {
+  const b = $('#dPlay');
+  if (!b || !S.detail) return;
+  const h = histGet(S.detail.vod_id);
+  b.innerHTML = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+    ${h && h.t > 5 ? 'Xem tiếp ' + fmtTime(h.t) : 'Xem phim'}`;
 }
 
 // 播放失败兜底：绝不能留一个黑掉的空播放器
@@ -561,7 +891,7 @@ function showFallback(url, why, tip) {
   const a = $('#pfLink');
   if (url) { a.href = url; a.hidden = false; } else { a.hidden = true; }
   // 还有没试过的线路时，给用户一个"换条线路"的出路（今天这类源站故障只能靠它救）
-  $('#pfSwitch').hidden = !hasOtherLine();
+  $('#pfSwitch').hidden = !hasOtherLine() && P.lines.length < 2;
   box.hidden = false;
   // 播不了还留着进度条会误导用户以为能拖动，一并收掉
   $('#video').removeAttribute('controls');
@@ -570,7 +900,7 @@ function showFallback(url, why, tip) {
 const hasOtherLine = () =>
   CFG.apis.some((_, i) => i !== S.line && !S.dead.has(i));
 
-// 换线路：整站数据换一套源重新来（不同源的片子不同，没法接着播同一部）
+// 换整站线路：整站数据换一套源重新来（不同源的片子不同，没法接着播同一部）
 async function switchLine() {
   const cur = S.line;
   for (let k = 1; k <= CFG.apis.length; k++) {
@@ -581,7 +911,7 @@ async function switchLine() {
       const d = await api({ ac: 'list' }, false);   // 探一下这条线路活不活
       if (!d || !(d.class || d.list)) throw new Error('empty');
       closePlayer();
-      S.cat = ''; S.kw = ''; S.cats = [];
+      S.cat = ''; S.kw = ''; S.cats = []; S.listLine = i;
       if ($('#q')) { $('#q').value = ''; $('#clr').hidden = true; }
       location.hash = '#/';
       loadCats(); load(true);
@@ -605,7 +935,7 @@ const hideFallback = () => {
 
 let playTimer = null;
 
-function src(url) {
+function src(url, seek = 0) {
   const video = $('#video');
   hideFallback();
   if (hls) { hls.destroy(); hls = null; }
@@ -619,7 +949,35 @@ function src(url) {
         'Không kết nối được nguồn, thử đổi đường dẫn hoặc đổi video');
     }
   }, 12000);
-  video.oncanplay = () => clearTimeout(playTimer);
+  video.oncanplay = () => {
+    clearTimeout(playTimer);
+    if (seek > 5 && Math.abs(video.currentTime - seek) > 3) {
+      try { video.currentTime = seek; toast('Tiếp tục từ ' + fmtTime(seek)); } catch (_) {}
+    }
+  };
+
+  // lưu tiến độ + tự sang tập sau
+  video.ontimeupdate = () => {
+    if (video.duration && isFinite(video.duration)) P.dur = video.duration;
+    if (video.currentTime > 0) saveHist(video.currentTime);
+  };
+  video.onloadedmetadata = () => {
+    if (video.duration && isFinite(video.duration)) P.dur = video.duration;
+    if (seek > 5) { try { video.currentTime = seek; toast('Tiếp tục từ ' + fmtTime(seek)); } catch (_) {} }
+  };
+  video.onended = () => {
+    const eps = P.lines[P.lineIdx] || [];
+    if (P.epIdx < eps.length - 1) {
+      playEp(P.epIdx + 1);
+      toast('Tập tiếp theo: ' + (eps[P.epIdx]?.name || ''));
+    } else if (P.lines.length > 1 && P.lineIdx < P.lines.length - 1) {
+      P.lineIdx += 1; renderLines(); playEp(0);
+      toast('Chuyển sang ' + lineLabel(P.lineIdx));
+    } else {
+      histDel(P.vod?.vod_id);
+      toast('Đã xem hết phim');
+    }
+  };
 
   // ⚠️ 顺序不能反：Chrome 对 m3u8 的 canPlayType 会返回 "maybe"（其实播不好），
   // 先判 canPlayType 会导致 hls.js 永远用不上、重试与多码率全失效。
@@ -654,12 +1012,16 @@ function src(url) {
 }
 
 function closePlayer() {
+  const v = $('#video');
+  try { if (P.vod && v.currentTime > 5) saveHist(v.currentTime, true); } catch (_) {}
   $('#pmask').hidden = true;
   hideFallback();
   document.body.style.overflow = '';
-  const v = $('#video');
   v.pause(); v.removeAttribute('src'); v.load();
   if (hls) { hls.destroy(); hls = null; }
+  P.vod = null; P.lines = []; P.epIdx = 0; P.dur = 0;
+  // đang ở trang chi tiết thì cập nhật lại nhãn nút "Xem tiếp …"
+  setTimeout(updatePlayBtn, 60);
 }
 
 /* ── 路由 ───────────────────────────── */
@@ -696,14 +1058,51 @@ document.addEventListener('click', e => {
 
   if (e.target.closest('#moreBtn')) { S.page++; load(); return; }
 
+  /* ── Lịch sử xem ── */
+  const del = e.target.closest('.hist-del');
+  if (del) {
+    e.stopPropagation();
+    histDel(del.dataset.del);
+    if (S.view === 'home' && !S.kw && !S.cat && S.page === 1) render();
+    return;
+  }
+  const hi = e.target.closest('.hist-item');
+  if (hi) {
+    const h = histGet(hi.dataset.id);
+    if (h) {
+      S.pendingAuto = h;
+      if (String(S.detail?.vod_id) === String(h.id)) { const p = h; S.pendingAuto = null; S.resumeLine = p.line || 0; play(p.id, S.detail, p.ep || 0, p.t || 0); }
+      else location.hash = '#/v/' + h.id;
+    }
+    return;
+  }
+
+  /* ── Gợi ý từ khoá ── */
+  const sk = e.target.closest('.chip-kw');
+  if (sk) {
+    setKw(sk.dataset.kw);
+    return;
+  }
+
   const ep = e.target.closest('.ep');
-  if (ep) { $$('.ep').forEach(x => x.classList.remove('on')); ep.classList.add('on'); src(ep.dataset.u); return; }
+  if (ep) { switchEpisode(+ep.dataset.i); return; }
+
+  const pl = e.target.closest('.pline');
+  if (pl) {
+    const i = +pl.dataset.i;
+    if (i !== P.lineIdx) {
+      P.lineIdx = i; P.startAt = 0;
+      renderLines(); playEp(P.epIdx);
+      toast('Đã đổi sang ' + lineLabel(i));
+    }
+    return;
+  }
 
   if (e.target.closest('#pfSwitch')) { switchLine(); return; }
 
   if (e.target.closest('#pclose') || e.target === $('#pmask')) { closePlayer(); return; }
 
-  if (e.target.closest('#clr')) { $('#q').value = ''; $('#clr').hidden = true; S.kw = ''; load(true); return; }
+  if (e.target.closest('#clr')) { $('#q').value = ''; $('#clr').hidden = true; S.kw = ''; S.searchTerms = []; load(true); return; }
 
   if (e.target.closest('#menuBtn')) {
     const c = $('#cats');
@@ -720,10 +1119,22 @@ document.addEventListener('click', e => {
     if (history.length > 1) history.back(); else goHome();
     return;
   }
-  if (e.target.closest('#dPlay')) { play(S.detail?.vod_id, S.detail); return; }
+  if (e.target.closest('#dPlay')) {
+    const h = histGet(S.detail?.vod_id);
+    S.resumeLine = h?.line || 0;
+    play(S.detail?.vod_id, S.detail, h?.ep || 0, h?.t || 0);
+    return;
+  }
+  if (e.target.closest('#dFromStart')) {
+    const id = S.detail?.vod_id;
+    if (id) histDel(id);
+    S.resumeLine = 0;
+    play(id, S.detail, 0, 0);
+    return;
+  }
 
   const dep = e.target.closest('.d-ep');
-  if (dep) { play(S.detail?.vod_id, S.detail, +dep.dataset.i); return; }
+  if (dep) { S.resumeLine = 0; play(S.detail?.vod_id, S.detail, +dep.dataset.i); return; }
 
   const actor = e.target.closest('.actor');
   if (actor) {
@@ -746,10 +1157,53 @@ document.addEventListener('click', e => {
 });
 
 document.addEventListener('keydown', e => {
-  if (e.key !== 'Escape') return;
-  if (!$('#cfmask').hidden) { closeConfirm(); return; }
-  if (!$('#pmask').hidden) closePlayer();
+  const tag = (e.target.tagName || '').toLowerCase();
+  const typing = tag === 'input' || tag === 'textarea' || tag === 'select';
+
+  if (e.key === 'Escape') {
+    if (typing) { e.target.blur(); return; }
+    if (!$('#cfmask').hidden) { closeConfirm(); return; }
+    if (!$('#pmask').hidden) closePlayer();
+    return;
+  }
+  if (typing || $('#pmask').hidden) return;
+
+  /* ── Phím tắt trình phát ── */
+  const v = $('#video');
+  if (!v) return;
+  const k = e.key.toLowerCase();
+  if (k === ' ' || k === 'k') {
+    e.preventDefault();
+    v.paused ? v.play().catch(() => {}) : v.pause();
+  } else if (e.key === 'ArrowLeft') {
+    e.preventDefault(); v.currentTime = Math.max(0, v.currentTime - 5);
+  } else if (e.key === 'ArrowRight') {
+    e.preventDefault(); v.currentTime = Math.min(v.duration || 1e9, v.currentTime + 5);
+  } else if (e.key === 'ArrowUp') {
+    e.preventDefault(); v.volume = Math.min(1, v.volume + 0.1); toast('Âm lượng ' + Math.round(v.volume * 100) + '%');
+  } else if (e.key === 'ArrowDown') {
+    e.preventDefault(); v.volume = Math.max(0, v.volume - 0.1); toast('Âm lượng ' + Math.round(v.volume * 100) + '%');
+  } else if (k === 'm') {
+    v.muted = !v.muted; toast(v.muted ? 'Đã tắt tiếng' : 'Đã bật tiếng');
+  } else if (k === 'f') {
+    const box = $('.player-box');
+    if (document.fullscreenElement) document.exitFullscreen?.();
+    else box?.requestFullscreen?.().catch(() => {});
+  }
 });
+
+function setKw(kw) {
+  S.kw = String(kw || '').trim();
+  S.cat = '';
+  const q = $('#q');
+  if (q) q.value = S.kw;
+  const clr = $('#clr');
+  if (clr) clr.hidden = !S.kw;
+  S.detail = null;
+  if (location.hash && location.hash !== '#/' && location.hash !== '#') location.hash = '#/';
+  load(true);
+  window.scrollTo({ top: 0 });
+}
 
 let timer;
 $('#q').addEventListener('input', e => {
@@ -758,6 +1212,12 @@ $('#q').addEventListener('input', e => {
   timer = setTimeout(() => { S.kw = e.target.value.trim(); S.cat = ''; renderCats(); S.detail = null; location.hash = '#/'; load(true); }, 420);
 });
 $('#searchForm').addEventListener('submit', e => e.preventDefault());
+
+// tốc độ phát
+$('#pspeed').addEventListener('change', e => {
+  const v = $('#video');
+  if (v) v.playbackRate = parseFloat(e.target.value) || 1;
+});
 
 window.addEventListener('hashchange', route);
 

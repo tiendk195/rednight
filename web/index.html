@@ -8,7 +8,7 @@
 <meta name="description" content="Kho phim người lớn hơn 230.000 video, chất lượng HD, xem online không cần đăng ký. Dành cho người trên 18 tuổi.">
 <meta name="rating" content="adult">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-<link rel="stylesheet" href="/style.css?v=4">
+<link rel="stylesheet" href="/style.css?v=5">
 </head>
 <body>
 
@@ -98,6 +98,20 @@
         </div>
       </div>
     </div>
+    <div class="player-bar" id="pbar" hidden>
+      <div class="plines" id="plines" aria-label="Chọn nguồn phát"></div>
+      <label class="pspeed">
+        <span>Tốc độ</span>
+        <select id="pspeed" aria-label="Tốc độ phát">
+          <option value="0.5">0.5x</option>
+          <option value="0.75">0.75x</option>
+          <option value="1" selected>1x</option>
+          <option value="1.25">1.25x</option>
+          <option value="1.5">1.5x</option>
+          <option value="2">2x</option>
+        </select>
+      </label>
+    </div>
     <div class="eps" id="eps"></div>
   </div>
 </div>
@@ -122,6 +136,6 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="/hls.min.js"></script>
-<script src="/app.js?v=4"></script>
+<script src="/app.js?v=5"></script>
 </body>
 </html>

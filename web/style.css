@@ -455,3 +455,107 @@ img{display:block;max-width:100%}
 }
 
 .d-row[hidden]{display:none}
+
+/* ============================================================
+   Xem tiếp · chọn nguồn · gợi ý từ khoá  (bản nâng cấp)
+   ============================================================ */
+
+/* ── Hàng "Xem tiếp" ─────────────────── */
+.hist{margin-top:22px}
+.hist .sec-hd{margin:0 0 14px}
+.hist-list{
+  display:flex;gap:12px;overflow-x:auto;padding-bottom:8px;
+  scrollbar-width:thin;scroll-snap-type:x proximity;
+}
+.hist-list::-webkit-scrollbar{height:6px}
+.hist-list::-webkit-scrollbar-thumb{background:var(--line);border-radius:3px}
+.hist-item{
+  position:relative;flex:0 0 188px;cursor:pointer;scroll-snap-align:start;
+  display:flex;flex-direction:column;gap:7px;
+}
+.hist-thumb{
+  position:relative;aspect-ratio:16/10;border-radius:10px;overflow:hidden;
+  background:var(--surface-2);border:1px solid var(--line);transition:border-color .2s,transform .2s;
+}
+.hist-item:hover .hist-thumb{border-color:var(--accent);transform:translateY(-2px)}
+.hist-thumb img{width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .3s}
+.hist-thumb img.in{opacity:1}
+.hist-bar{
+  position:absolute;left:0;right:0;bottom:0;height:3px;background:rgba(255,255,255,.18);
+}
+.hist-bar i{display:block;height:100%;background:var(--accent)}
+.hist-go{
+  position:absolute;inset:0;display:grid;place-items:center;opacity:0;
+  background:rgba(0,0,0,.35);transition:opacity .2s;
+}
+.hist-item:hover .hist-go{opacity:1}
+.hist-go svg{width:30px;height:30px;color:#fff;filter:drop-shadow(0 2px 8px rgba(0,0,0,.6))}
+.hist-name{
+  font-size:13px;line-height:1.4;font-weight:500;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+}
+.hist-sub{font-size:11.5px;color:var(--faint)}
+.hist-del{
+  position:absolute;top:6px;right:6px;width:24px;height:24px;border-radius:50%;
+  border:0;background:rgba(0,0,0,.62);color:#fff;font-size:12px;line-height:1;
+  cursor:pointer;display:grid;place-items:center;opacity:0;transition:opacity .16s;
+  backdrop-filter:blur(4px);
+}
+.hist-item:hover .hist-del{opacity:1}
+.hist-del:hover{background:var(--accent)}
+
+/* ── Thanh chọn nguồn + tốc độ ──────── */
+.player-bar{
+  display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+  padding:9px 17px;border-top:1px solid var(--line);background:var(--surface);
+}
+.player-bar[hidden]{display:none}
+.plines{display:flex;gap:7px;flex-wrap:wrap;flex:1;min-width:0}
+.plines[hidden]{display:none}
+.pline{
+  height:28px;padding:0 12px;border-radius:8px;cursor:pointer;font-size:12.5px;
+  background:var(--surface-2);border:1px solid var(--line);color:var(--dim);
+  transition:all .16s;max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.pline:hover{color:var(--ink);border-color:var(--faint)}
+.pline.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.pspeed{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--faint);flex-shrink:0}
+.pspeed select{
+  height:28px;padding:0 8px;border-radius:8px;font-size:12.5px;
+  background:var(--surface-2);border:1px solid var(--line);color:var(--ink);cursor:pointer;
+}
+
+/* ── Gợi ý từ khoá ──────────────────── */
+.sug{max-width:640px;margin:6px auto 0;text-align:center}
+.sug-t{font-size:13px;color:var(--dim);margin:0 0 11px}
+.sug-list{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.chip-kw{
+  cursor:pointer;transition:all .16s;font-size:12.5px;padding:6px 13px;
+  color:var(--dim);border:1px solid var(--line);background:rgba(255,255,255,.03);
+  border-radius:18px;
+}
+.chip-kw:hover{border-color:var(--accent);color:var(--ink);background:var(--accent-soft)}
+.sug-n{display:block;margin-top:14px;font-size:11.5px;color:var(--faint);line-height:1.6}
+.tr-note{color:var(--accent-2)}
+
+/* ── Nút xem từ đầu ─────────────────── */
+.btn-again{
+  height:38px;padding:0 16px;border-radius:19px;cursor:pointer;font-size:13px;
+  background:var(--surface-2);border:1px solid var(--line);color:var(--dim);
+  transition:all .16s;
+}
+.btn-again:hover{color:var(--ink);border-color:var(--faint)}
+
+@media (max-width:640px){
+  .hist-item{flex:0 0 152px}
+  .hist-name{font-size:12px}
+  .player-bar{padding:8px 13px;gap:9px}
+  .pline{height:26px;padding:0 10px;font-size:11.5px;max-width:140px}
+  .pspeed span{display:none}
+}
+
+/* máy cảm ứng không có hover → nút xoá trong "Xem tiếp" phải hiện luôn */
+@media (hover:none){
+  .hist-del{opacity:1}
+  .hist-go{display:none}
+}
