@@ -360,10 +360,27 @@ function leafCats(all) {
 function renderCats() {
   const box = $('#catsIn');
   if (!box) return;
-  const items = [{ type_id: '', type_name: 'Tất cả' }, ...S.cats.slice(0, CFG.hotCats)];
+  const items = [{ type_id: '', type_name: 'Tất cả' }, ...S.cats];
   box.innerHTML = items.map(c =>
     `<button class="cat${String(c.type_id) === String(S.cat) ? ' on' : ''}" data-id="${c.type_id}">${esc(c.type_name)}</button>`
   ).join('');
+}
+
+/* ── Sidebar: drawer trượt trên mobile ── */
+function toggleSide() {
+  const side = $('#cats'), mask = $('#sideMask'), btn = $('#menuBtn');
+  if (!side) return;
+  const open = !side.classList.contains('open');
+  side.classList.toggle('open', open);
+  if (mask) mask.hidden = !open;
+  btn?.setAttribute('aria-expanded', String(open));
+}
+function closeSide() {
+  const side = $('#cats'), mask = $('#sideMask'), btn = $('#menuBtn');
+  if (!side) return;
+  side.classList.remove('open');
+  if (mask) mask.hidden = true;
+  btn?.setAttribute('aria-expanded', 'false');
 }
 
 /* ── 列表 ───────────────────────────── */
@@ -1050,6 +1067,16 @@ function route() {
 
 /* ── 事件 ───────────────────────────── */
 document.addEventListener('click', e => {
+  /* ── Logo: về trang chủ; đang ở trang chủ thì refresh hẳn trang ── */
+  const brand = e.target.closest('.brand');
+  if (brand) {
+    e.preventDefault();
+    if (!location.hash || location.hash === '#' || location.hash === '#/') { location.reload(); return; }
+    location.hash = '#/';
+    window.scrollTo({ top: 0 });
+    return;
+  }
+
   const cat = e.target.closest('.cat');
   if (cat) {
     const id = cat.dataset.id;
@@ -1058,6 +1085,7 @@ document.addEventListener('click', e => {
     else { S.cat = id; S.kw = ''; }
     $('#q').value = ''; $('#clr').hidden = true;
     renderCats();
+    closeSide();
     if (S.view === 'detail') { S.detail = null; location.hash = '#/'; }
     else { load(true); }
     window.scrollTo({ top: 0 }); return;
@@ -1114,10 +1142,8 @@ document.addEventListener('click', e => {
 
   if (e.target.closest('#clr')) { $('#q').value = ''; $('#clr').hidden = true; S.kw = ''; S.searchTerms = []; load(true); return; }
 
-  if (e.target.closest('#menuBtn')) {
-    const c = $('#cats');
-    c.style.display = c.style.display === 'none' ? '' : 'none';
-  }
+  if (e.target.closest('#menuBtn')) { toggleSide(); return; }
+  if (e.target.closest('#sideMask')) { closeSide(); return; }
 
   /* ── 做 mới phim ── */
   if (e.target.closest('#refreshBtn')) { openConfirm(); return; }
@@ -1173,7 +1199,8 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape') {
     if (typing) { e.target.blur(); return; }
     if (!$('#cfmask').hidden) { closeConfirm(); return; }
-    if (!$('#pmask').hidden) closePlayer();
+    if (!$('#pmask').hidden) { closePlayer(); return; }
+    closeSide();
     return;
   }
   if (typing || $('#pmask').hidden) return;
@@ -1221,7 +1248,12 @@ $('#q').addEventListener('input', e => {
   clearTimeout(timer);
   timer = setTimeout(() => { S.kw = e.target.value.trim(); S.cat = ''; renderCats(); S.detail = null; location.hash = '#/'; load(true); }, 420);
 });
-$('#searchForm').addEventListener('submit', e => e.preventDefault());
+// Enter phải tìm ngay — mobile không nên chờ debounce 420ms
+$('#searchForm').addEventListener('submit', e => {
+  e.preventDefault();
+  clearTimeout(timer);
+  setKw($('#q').value);
+});
 
 // tốc độ phát
 $('#pspeed').addEventListener('change', e => {

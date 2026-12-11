@@ -9,7 +9,7 @@
 <meta name="rating" content="adult">
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-<link rel="stylesheet" href="/style.css?v=6">
+<link rel="stylesheet" href="/style.css?v=7">
 </head>
 <body>
 
@@ -30,7 +30,7 @@
       <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
         <circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>
       </svg>
-      <input id="q" type="search" placeholder="Tìm tên phim, mã, diễn viên…" autocomplete="off" aria-label="Tìm kiếm">
+      <input id="q" type="text" dir="ltr" placeholder="Tìm tên phim, mã, diễn viên…" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="Tìm kiếm">
       <button type="button" class="clr" id="clr" aria-label="Xoá" hidden>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
       </button>
@@ -54,27 +54,36 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
     </button>
   </div>
-
-  <nav class="cats" id="cats" aria-label="Danh mục"><div class="cats-in" id="catsIn"></div></nav>
 </header>
 
-<div class="wrap">
-  <section class="hero">
-    <div class="hero-in">
-      <span class="kicker">Kho phim người lớn · cập nhật mỗi ngày</span>
-      <h1>Xem là chạy. Đăng nhập một lần là xong.</h1>
-      <p>Hơn 230.000 video HD, đủ thể loại, mở lên bấm là phát — kể cả trên điện thoại.</p>
-      <div class="chips">
-        <span class="chip">HD 1080p</span>
-        <span class="chip">Không quảng cáo chen giữa</span>
-        <span class="chip">Tải nhanh</span>
-        <span class="chip chip-hot">18+</span>
-      </div>
-    </div>
-  </section>
-</div>
+<div class="side-mask" id="sideMask" hidden></div>
 
-<main id="app" class="wrap" role="main"></main>
+<div class="shell">
+  <aside class="side" id="cats" aria-label="Danh mục phim">
+    <p class="side-t">Danh mục</p>
+    <div class="side-in" id="catsIn"></div>
+  </aside>
+
+  <div class="main-col">
+    <div class="wrap">
+      <section class="hero">
+        <div class="hero-in">
+          <span class="kicker">Kho phim người lớn · cập nhật mỗi ngày</span>
+          <h1>Xem là chạy. Đăng nhập một lần là xong.</h1>
+          <p>Hơn 230.000 video HD, đủ thể loại, mở lên bấm là phát — kể cả trên điện thoại.</p>
+          <div class="chips">
+            <span class="chip">HD 1080p</span>
+            <span class="chip">Không quảng cáo chen giữa</span>
+            <span class="chip">Tải nhanh</span>
+            <span class="chip chip-hot">18+</span>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <main id="app" class="wrap" role="main"></main>
+  </div>
+</div>
 
 <footer class="ft">
   <div class="wrap ft-in">
@@ -144,6 +153,6 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="/hls.min.js"></script>
-<script src="/app.js?v=6"></script>
+<script src="/app.js?v=7"></script>
 </body>
 </html>
