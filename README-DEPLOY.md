@@ -37,6 +37,31 @@ Video m3u8 KHÔNG qua proxy — browser gọi thẳng CDN nguồn (như thiết 
 Sửa 3 dòng `destination:` trong `render.yaml` (lấy từ kết quả dò của
 `probe/probe_sources.py`), push lại → Render tự deploy lại (~1 phút).
 
+## Tự động đổi nguồn (GitHub Actions) — bật sẵn
+
+Workflow `.github/workflows/update-sources.yml` chạy lúc **04:30 sáng mỗi ngày**
+(giờ VN):
+
+1. Chạy `probe/probe_sources.py --adult-only` — dò ~90 seed domain nhúng sẵn,
+   lọc nguồn 18+ sống, sắp theo số phim giảm dần.
+2. `scripts/update_routes.py` ghép vào `render.yaml`: nguồn cũ **còn sống giữ
+   nguyên vị trí** (client failover không bị xáo trộn), nguồn chết được thay
+   bằng nguồn tốt nhất chưa dùng. Không có gì đổi → không commit.
+3. Nếu đổi → commit bằng `github-actions[bot]` → Render tự sync blueprint và
+   deploy lại trong ~1 phút.
+
+Xem báo cáo dò nguồn: tab **Actions** → chạy mới nhất → artifact `probe-report`
+(chứa `report.md`, `sources.json`, danh sách chết). Chạy tay bất cứ lúc nào:
+**Actions → update-sources → Run workflow** (tick *Dò kỹ* để test cả phát
+thật + dò mở rộng domain anh em, ~15 phút).
+
+Lưu ý:
+- Repo private: mỗi lần chạy tốn ~5 phút trong gói free 2000 phút/tháng — dư.
+- GitHub tắt lịch của repo private không có commit gì 60 ngày. Nghỉ >60 ngày
+  thì vào Actions bấm Run workflow một lần là bật lại.
+- Nếu site ngưng chạy (Render xoá service) workflow vẫn chạy vô ích — không
+  gây hại, chỉ tốn phút.
+
 ## Nếu `/api/` trả 404 / HTML thay vì JSON
 
 Nghĩa là rewrite của Render không proxy được nguồn đó → chuyển sang phương án

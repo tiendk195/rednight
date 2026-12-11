@@ -1,0 +1,56 @@
+name: update-sources
+
+on:
+  schedule:
+    - cron: "30 21 * * *" # 04:30 giờ VN hằng ngày
+  workflow_dispatch:
+    inputs:
+      full:
+        description: "Dò kỹ (expand + test-play, chậm ~15 phút)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-sources
+  cancel-in-progress: true
+
+jobs:
+  probe-and-update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Cài aiohttp
+        run: pip install aiohttp
+
+      - name: Dò nguồn MacCMS
+        run: >
+          python3 probe/probe_sources.py --adult-only
+          ${{ inputs.full && '--expand --test-play --require-play' || '' }}
+
+      - name: Lưu báo cáo dò nguồn (artifact, 14 ngày)
+        uses: actions/upload-artifact@v4
+        with:
+          name: probe-report
+          path: probe/out/
+
+      - name: Ghép nguồn vào render.yaml
+        id: merge
+        run: python3 scripts/update_routes.py
+
+      - name: Commit + push (Render tự deploy lại)
+        if: steps.merge.outputs.changed == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add render.yaml
+          git commit -m "auto: đổi nguồn phim theo probe $(date -u +%F)"
+          git push
