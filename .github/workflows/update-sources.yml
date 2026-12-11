@@ -32,8 +32,9 @@ jobs:
         run: pip install aiohttp
 
       - name: Dò nguồn MacCMS
+        working-directory: probe
         run: >
-          python3 probe/probe_sources.py --adult-only
+          python3 probe_sources.py --adult-only
           ${{ inputs.full && '--expand --test-play --require-play' || '' }}
 
       - name: Lưu báo cáo dò nguồn (artifact, 14 ngày)
