@@ -2,9 +2,9 @@
    站点配置 —— 换站只需改这一段
    ============================================================ */
 const CFG = {
-  // 线路表：/api/ 是主源，/api2/ /api3/ 是备源（.api-proxy 写第2、3行才有）。
-  // 主源拿不到数据时自动往后切；只配了一个源的站，后两条会 404，跳过即可。
-  apis: ['/api/', '/api2/', '/api3/'],
+  // 线路表：/api/ 是主源，/api2/…/api5/ 是备源（.api-proxy 写第2…5行才有）。
+  // 主源拿不到数据时自动往后切；只配了一个源的站，后几条会 404，跳过即可。
+  apis: ['/api/', '/api2/', '/api3/', '/api4/', '/api5/'],
   pageSize: 24,              // so video moi trang
   hotCats: 14,               // so muc toi da tren thanh danh muc
   autoSyncHours: 8,          // tu dong cap nhat phim moi moi 8 tieng

@@ -2,7 +2,7 @@
 
 Site tĩnh, không build. Render đọc `render.yaml` và tự dựng **2 service**:
 
-- `rednight` — web tĩnh + 3 route rewrite `/api/` `/api2/` `/api3/` làm proxy
+- `rednight` — web tĩnh + 5 route rewrite `/api/` `/api2/` `/api3/` `/api4/` `/api5/` làm proxy
   cùng-origin (thay vai nginx trên VPS) + route `/img/*` trỏ sang service ảnh.
 - `rednight-img` — Python nhỏ chạy `img/imgproxy.py`: lấy ảnh gốc từ CDN nguồn,
   resize về webp ~300px (nhẹ hơn 5-6 lần), trả kèm header cache 7 ngày. Kèm theo

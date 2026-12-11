@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Đồng bộ 3 destination trong render.yaml với kết quả dò nguồn mới nhất (probe/out).
+"""Đồng bộ 5 destination trong render.yaml với kết quả dò nguồn mới nhất (probe/out).
 
 Nguyên tắc:
 - Nguồn cũ còn sống → giữ nguyên vị trí (ít churn, client failover không bị đổi line).
 - Nguồn chết → thay bằng nguồn sống tốt nhất (nhiều phim nhất) chưa được dùng.
-- Không đủ 3 nguồn sống, hoặc không có gì đổi → thoát không sửa file.
+- Không đủ 5 nguồn sống, hoặc không có gì đổi → thoát không sửa file.
 """
 import os
 import re
@@ -13,7 +13,7 @@ import sys
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RENDER_YAML = os.path.join(REPO, "render.yaml")
 PROBE_OUT = os.path.join(REPO, "probe", "out", "sources-adult.txt")
-MIN_SOURCES = 3
+MIN_SOURCES = 5
 
 
 def set_output(key, value):

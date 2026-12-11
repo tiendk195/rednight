@@ -1,7 +1,7 @@
 # Render Blueprint — RedNight
-# Site tĩnh + 3 route rewrite làm proxy cùng-origin sang nguồn 苹果CMS (MacCMS)
+# Site tĩnh + 5 route rewrite làm proxy cùng-origin sang nguồn 苹果CMS (MacCMS)
 # + 1 service Python resize ảnh (img/imgproxy.py) đằng sau /img/*.
-# Đổi nguồn phim = sửa 3 destination /api* dưới đây (khớp web/.api-proxy) rồi push lại.
+# Đổi nguồn phim = sửa 5 destination /api* dưới đây (khớp web/.api-proxy) rồi push lại.
 services:
   - type: web
     name: rednight
@@ -25,11 +25,19 @@ services:
       # Dòng 2 → /api2/
       - type: rewrite
         source: /api2/*
-        destination: https://dead.example.com/api.php/provide/vod/*
+        destination: https://lbapi9.com/api.php/provide/vod/*
       # Dòng 3 → /api3/
       - type: rewrite
         source: /api3/*
         destination: https://slapibf.com/api.php/provide/vod/*
+      # Dòng 4 → /api4/
+      - type: rewrite
+        source: /api4/*
+        destination: https://fhapi9.com/api.php/provide/vod/*
+      # Dòng 5 → /api5/
+      - type: rewrite
+        source: /api5/*
+        destination: https://apilsbzy5.com/api.php/provide/vod/*
       # Ảnh thumbnail → service resize (query ?u=&w= đi nguyên qua rewrite)
       - type: rewrite
         source: /img/*
