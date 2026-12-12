@@ -49,7 +49,7 @@ services:
       # Dòng 8 → /api8/
       - type: rewrite
         source: /api8/*
-        destination: https://aosikazy.com/api.php/provide/vod/*
+        destination: https://fhapi9.com/api.php/provide/vod/*
       # Ảnh thumbnail → service resize (query ?u=&w= đi nguyên qua rewrite)
       - type: rewrite
         source: /img/*
