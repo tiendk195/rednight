@@ -33,7 +33,7 @@ services:
       # Dòng 4 → /api4/
       - type: rewrite
         source: /api4/*
-        destination: https://apilsbzy3.com/api.php/provide/vod/*
+        destination: https://apilsbzy5.com/api.php/provide/vod/*
       # Dòng 5 → /api5/
       - type: rewrite
         source: /api5/*
