@@ -1302,11 +1302,30 @@ function src(url, seek = 0) {
         'Không kết nối được nguồn, thử đổi đường dẫn hoặc đổi video');
     }
   }, 12000);
+  // Tiếp tục xem: chỉ nhảy tới phút đã xem ĐÚNG MỘT LẦN. oncanplay bắn lại
+  // sau mỗi lần tua/đệm xong — nếu cứ áp seek ở đó, người dùng tua đi đâu
+  // cũng bị kéo ngược về phút resume. Quy tắc huỷ: lần tua nào có đích lệch
+  // khỏi phút resume đều là người dùng tự tua → huỷ resume ngay (cú nhảy của
+  // ta luôn đặt currentTime đúng bằng seek nên không bị huỷ nhầm).
+  let seekPending = seek > 5;
+  let seekToasted = false;
+  const trySeek = () => {
+    if (!seekPending) return;
+    if (Math.abs(video.currentTime - seek) <= 3) { seekPending = false; return; }
+    try {
+      video.currentTime = seek;
+      if (!seekToasted) { seekToasted = true; toast('Tiếp tục từ ' + fmtTime(seek)); }
+    } catch (_) {}
+  };
   video.oncanplay = () => {
     clearTimeout(playTimer);
-    if (seek > 5 && Math.abs(video.currentTime - seek) > 3) {
-      try { video.currentTime = seek; toast('Tiếp tục từ ' + fmtTime(seek)); } catch (_) {}
-    }
+    trySeek();
+  };
+  video.onseeking = () => {
+    if (seekPending && Math.abs(video.currentTime - seek) > 3) seekPending = false;
+  };
+  video.onseeked = () => {
+    if (seekPending && Math.abs(video.currentTime - seek) <= 3) seekPending = false;
   };
 
   // lưu tiến độ + tự sang tập sau
@@ -1316,7 +1335,7 @@ function src(url, seek = 0) {
   };
   video.onloadedmetadata = () => {
     if (video.duration && isFinite(video.duration)) P.dur = video.duration;
-    if (seek > 5) { try { video.currentTime = seek; toast('Tiếp tục từ ' + fmtTime(seek)); } catch (_) {} }
+    trySeek();
   };
   video.onended = () => {
     const eps = P.lines[P.lineIdx] || [];
