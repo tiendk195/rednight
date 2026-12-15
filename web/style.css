@@ -632,3 +632,26 @@ body.locked{overflow:hidden}
   .regions{padding:10px 0 0;gap:6px}
   .rg{height:31px;padding:0 11px;font-size:12px}
 }
+
+/* ── Bộ lọc: năm · quốc gia · thể loại · sắp xếp ── */
+.filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 0 2px}
+.f-lab{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--faint)}
+.f-sel{
+  height:34px;padding:0 10px;border-radius:17px;cursor:pointer;
+  background:var(--surface-2);border:1px solid var(--line);color:var(--dim);
+  font-size:13px;transition:all .15s;
+}
+.f-sel:hover{color:var(--ink);border-color:color-mix(in srgb, var(--accent) 35%, var(--line))}
+.f-sel:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.f-reset{
+  height:34px;padding:0 12px;border-radius:17px;cursor:pointer;
+  background:var(--accent-soft);border:1px solid transparent;color:var(--accent);
+  font-size:13px;transition:all .15s;
+}
+.f-reset:hover{filter:brightness(1.15)}
+@media (max-width:600px){
+  .filters{gap:6px;padding:8px 0 0}
+  .f-sel{height:31px;padding:0 8px;font-size:12px}
+  .f-reset{height:31px;padding:0 10px;font-size:12px}
+  .f-lab{gap:4px;font-size:11px}
+}

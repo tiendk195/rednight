@@ -130,6 +130,9 @@ const S = {
   regionCats: {},            // type_id giả ('r0','r1'…) → nhóm thể loại của vùng
   catSrc: null,              // nhóm đang chọn (null = gộp cả vùng)
   srcOf: {},                 // vod_id → route nguồn (để mở đúng nguồn khi bấm vào phim)
+  year: '',                  // lọc theo năm phát hành: '' = tất cả, '2026'…, 'pre' = trước đó
+  area: '',                  // lọc theo quốc gia (vod_area): '' = tất cả, hoặc id trong AREA_OPTS
+  sort: 'year',              // 'year' = năm phát hành mới nhất trước (mặc định), 'time' = mới cập nhật
 };
 
 /* ── 骨架屏 ─────────────────────────── */
@@ -151,7 +154,7 @@ const detailSkeleton = () => `<div class="detail d-sk">
 function card(v) {
   const tag = v.vod_remarks || '';
   const cat = v.type_name || '';
-  const yr = (v.vod_time || '').slice(0, 4);
+  const yr = yearOf(v) || (v.vod_time || '').slice(0, 4);
   const code = (v.vod_name || '').match(/^[A-Z]{2,5}[-\s]?\d{2,5}/i);
   return `<article class="card" data-id="${v.vod_id}" tabindex="0">
     <div class="thumb">
@@ -306,9 +309,12 @@ async function searchAll(kw, routes = CFG.apis) {
       }
     }
   }
-  const items = [...seen.values()]
-    .sort((a, b) => b.score - a.score || a.order - b.order)
-    .map(x => x.v);
+  let vals = [...seen.values()];
+  if (filterActive()) vals = vals.filter(x => matchFilters(x.v));
+  vals.sort(S.sort === 'year'
+    ? (a, b) => yearOf(b.v) - yearOf(a.v) || b.score - a.score || a.order - b.order
+    : (a, b) => b.score - a.score || a.order - b.order);
+  const items = vals.map(x => x.v);
   return { items, terms };
 }
 
@@ -416,6 +422,7 @@ function renderCats() {
     const n = c._n ? `<i class="cat-n">${fmtCount(c._n)}</i>` : '';
     return `<button class="cat${String(c.type_id) === String(S.cat) ? ' on' : ''}" data-id="${c.type_id}">${esc(c.type_name)}${n}</button>`;
   }).join('');
+  renderFilters();
 }
 
 /* ── Sidebar: drawer trượt trên mobile ── */
@@ -433,6 +440,96 @@ function closeSide() {
   side.classList.remove('open');
   if (mask) mask.hidden = true;
   btn?.setAttribute('aria-expanded', 'false');
+}
+
+/* ── Bộ lọc: năm phát hành · quốc gia · thể loại ── */
+// Nguồn MacCMS không đồng đều: có nguồn nghe tham số year=/area=, có nguồn bỏ qua,
+// có nguồn trả 0 vì trường trống. Chiến lược: gửi tham số cho nguồn chịu nghe,
+// đồng thời lọc + sắp xếp lại ở client cho chắc (nguồn nào cũng đúng).
+const CUR_YEAR = new Date().getFullYear();
+const yearOf = v => { const y = parseInt(v?.vod_year, 10); return y >= 1900 ? y : 0; };
+
+const AREA_OPTS = [
+  { id: 'jp', label: 'Nhật Bản', vals: ['日本'] },
+  { id: 'us', label: 'Mỹ', vals: ['美国'] },
+  { id: 'cn', label: 'Trung Quốc', vals: ['中国大陆', '中国'] },
+  { id: 'tw', label: 'Đài Loan', vals: ['台湾'] },
+  { id: 'hk', label: 'Hồng Kông', vals: ['香港'] },
+  { id: 'kr', label: 'Hàn Quốc', vals: ['韩国'] },
+  { id: 'th', label: 'Thái Lan', vals: ['泰国'] },
+  { id: 'vn', label: 'Việt Nam', vals: ['越南'] },
+];
+const areaOpt = id => AREA_OPTS.find(a => a.id === id) || null;
+const filterActive = () => !!(S.year || S.area);
+
+// Lọc mềm: nguồn không điền năm/khu vực (để trống) thì không loại phim đó —
+// lọc cứng sẽ ra trang trống trên đa số nguồn MacCMS. Nguồn có dữ liệu vẫn lọc đúng.
+function matchFilters(v) {
+  if (S.year) {
+    const y = yearOf(v);
+    if (y > 0) {
+      if (S.year === 'pre') { if (!(y < CUR_YEAR - 6)) return false; }
+      else if (y !== +S.year) return false;
+    }
+  }
+  if (S.area) {
+    const opt = areaOpt(S.area);
+    const a = String(v.vod_area || '').trim();
+    if (a && opt && !opt.vals.some(x => a.includes(x))) return false;
+  }
+  return true;
+}
+
+// gửi tham số lọc cho nguồn chịu nghe (nguồn không nghe thì client lọc lại ở dưới)
+function filterParams() {
+  return {
+    year: /^\d{4}$/.test(S.year) ? S.year : null,
+    area: S.area ? (areaOpt(S.area)?.vals[0] || null) : null,
+  };
+}
+
+function applyListFilters(list) {
+  let out = (S.year || S.area) ? list.filter(matchFilters) : list;
+  if (S.sort === 'year') {
+    out = [...out].sort((a, b) =>
+      yearOf(b) - yearOf(a) || String(b.vod_time || '').localeCompare(String(a.vod_time || '')));
+  }
+  return out;
+}
+
+// Nguồn trả 0 khi gửi year=/area= (trường trống/không hỗ trợ) → thử lại không tham số rồi lọc client
+async function fetchVideoList(baseParams) {
+  const fp = filterParams();
+  let d = await api({ ...baseParams, ...fp });
+  let rows = d.list || [];
+  if ((fp.year || fp.area) && !rows.length) {
+    d = await api(baseParams);
+    rows = d.list || [];
+  }
+  return { d, rows };
+}
+
+function yearOptions() {
+  const opts = [{ v: '', t: 'Mọi năm' }];
+  for (let y = CUR_YEAR; y >= CUR_YEAR - 6; y--) opts.push({ v: String(y), t: String(y) });
+  if (CUR_YEAR - 6 > 2015) opts.push({ v: 'pre', t: 'Trước đó' });
+  return opts;
+}
+
+function renderFilters() {
+  const box = $('#filters');
+  if (!box) return;
+  const genres = [{ type_id: '', type_name: 'Mọi thể loại' }, ...S.cats];
+  const sel = (id, lab, opts, val) =>
+    `<label class="f-lab">${lab}<select class="f-sel" id="${id}" aria-label="${lab}">${
+      opts.map(o => `<option value="${esc(o.v ?? o.type_id)}"${String(o.v ?? o.type_id) === String(val) ? ' selected' : ''}>${esc(o.t ?? o.type_name)}</option>`).join('')
+    }</select></label>`;
+  box.innerHTML =
+    sel('fYear', 'Năm', yearOptions(), S.year) +
+    sel('fArea', 'Quốc gia', [{ v: '', t: 'Mọi quốc gia' }, ...AREA_OPTS.map(a => ({ v: a.id, t: a.label }))], S.area) +
+    sel('fGenre', 'Thể loại', genres, S.cat) +
+    sel('fSort', 'Sắp xếp', [{ v: 'year', t: 'Năm mới nhất' }, { v: 'time', t: 'Mới cập nhật' }], S.sort) +
+    ((filterActive() || S.cat) ? '<button type="button" class="f-reset" id="fReset">✕ Xoá lọc</button>' : '');
 }
 
 /* ── 列表 ───────────────────────────── */
@@ -463,13 +560,21 @@ async function load(reset = false) {
     // pagesize 是苹果CMS 控制每页条数的参数（不是 limit）；不支持的源会自动忽略，无害
     // 题材站：topic 始终参与筛选，用户搜索时叠加在题材之内
     const wd = CFG.topic || null;
-    const d = await api({ ac: 'videolist', pg: S.page, pagesize: CFG.pageSize,
-                          t: (CFG.topic ? null : (S.cat || null)), wd });
-    // 半路 failover 到别的源 → 前一页的 ID 属于另一个源，混着点会「打不开」，直接重来
-    if (S.listLine !== S.line) { S.list = []; S.listLine = S.line; }
-    S.pages = d.pagecount || 1;
-    S.total = d.total || 0;
-    S.list.push(...(d.list || []));
+    // Bộ lọc năm/quốc gia: có thể gửi kèm tham số cho nguồn chịu nghe;
+    // nguồn không nghe sẽ bị lọc ở client — trang trắng thì tự lật trang tiếp (tối đa 2 lần)
+    let guard = 0;
+    for (;;) {
+      const { d, rows } = await fetchVideoList({ ac: 'videolist', pg: S.page, pagesize: CFG.pageSize,
+                            t: (CFG.topic ? null : (S.cat || null)), wd });
+      // 半路 failover 到别的源 → 前一页的 ID 属于另一个源，混着点会「打不开」，直接重来
+      if (S.listLine !== S.line) { S.list = []; S.listLine = S.line; }
+      S.pages = d.pagecount || 1;
+      S.total = d.total || 0;
+      const clean = applyListFilters(rows);
+      S.list.push(...clean);
+      if (clean.length || !filterActive() || S.page >= S.pages || guard++ >= 4) break;
+      S.page++;
+    }
     render();
   } catch (e) {
     app.innerHTML = state('load-fail', 'Không tải được nội dung', 'Kiểm tra kết nối rồi thử lại');
@@ -497,6 +602,7 @@ function regionJobs(reg) {
       const params = { ac: 'videolist', pg: S.page, pagesize: CFG.pageSize };
       if (reg.kind === 'kw') params.wd = g.kw || s.kw;
       else params.t = s.tid;
+      Object.assign(params, filterParams());
       push(s.api, params);
     }
   }
@@ -538,10 +644,13 @@ async function loadRegion(reset = false) {
     }
     S.pages = Math.max(0, ...res.map(r => +(r?.d?.pagecount || 0))) || 1;
     S.total = res.reduce((n, r) => n + (+(r?.d?.total || 0)), 0);
-    S.list.push(...add);
+    const cleanAdd = applyListFilters(add);
+    S.list.push(...cleanAdd);
 
-    if (!add.length && !S.list.length) {
-      app.innerHTML = state('empty', 'Vùng này đang trống', 'Nguồn có thể đang bảo trì — thử vùng khác hoặc bấm Làm mới');
+    if (!cleanAdd.length && !S.list.length) {
+      app.innerHTML = filterActive()
+        ? state('empty', 'Không có phim khớp bộ lọc', 'Thử bỏ bớt Năm/Quốc gia, hoặc bấm Xoá lọc')
+        : state('empty', 'Vùng này đang trống', 'Nguồn có thể đang bảo trì — thử vùng khác hoặc bấm Làm mới');
       return;
     }
     render();
@@ -572,7 +681,8 @@ async function searchRegion(kw) {
     const needles = [kw, ...terms].map(deaccent).filter(Boolean);
     const hit = pool.filter(v => {
       const n = deaccent(v.vod_name || '');
-      return needles.some(x => n.includes(x));
+      if (!needles.some(x => n.includes(x))) return false;
+      return !filterActive() || matchFilters(v);
     });
     const seen = new Set(), items = [];
     for (const v of hit) {
@@ -594,7 +704,7 @@ async function searchRegion(kw) {
         items.push(v);
       }
     }
-    return { items, terms };
+    return { items: applyListFilters(items), terms };
   }
   const apiSet = [...new Set(reg.cats.flatMap(c => c.srcs.map(s => s.api)))];
   return searchAll(kw, apiSet);
@@ -618,10 +728,16 @@ function render() {
       : state('empty', 'Mục này hiện chưa có video', 'Thử từ khoá hoặc mục khác nhé')) + sugBox();
     return;
   }
-  const atHome = !S.kw && !S.cat && S.page === 1;
+  const atHome = !S.kw && !S.cat && !S.year && !S.area && S.page === 1;
   const regName = S.region ? (regById(S.region)?.name || '') : '';
   let title = S.kw ? `Tìm: ${S.kw}` : (S.cats.find(c => String(c.type_id) === String(S.cat))?.type_name || 'Mới cập nhật');
   if (!S.kw && regName) title = S.cat ? `${regName} · ${title}` : `${regName} · tất cả`;
+  if (!S.kw && (S.year || S.area)) {
+    const bits = [];
+    if (S.year) bits.push(S.year === 'pre' ? 'Trước đó' : `Năm ${S.year}`);
+    if (S.area) bits.push(areaOpt(S.area)?.label || '');
+    title += ` · ${bits.filter(Boolean).join(' · ')}`;
+  }
   const translated = S.kw && S.searchTerms.length && deaccent(S.searchTerms.join(' ')) !== deaccent(S.kw)
     ? ` · <span class="tr-note">đã dịch: ${esc(S.searchTerms.join(' + '))}</span>` : '';
   app.innerHTML = `
@@ -685,15 +801,15 @@ async function doRefresh(manual = false) {
 
   try {
     // _=缓存穿透参数：不带它可能拿到反代里 5 分钟前的旧缓存
-    const d = await api({ ac: 'videolist', pg: 1, pagesize: CFG.pageSize, _: Date.now() });
+    const d = await api({ ac: 'videolist', pg: 1, pagesize: CFG.pageSize, _: Date.now(), ...filterParams() });
     const list = d.list || [];
     if (!list.length) throw new Error('empty');
     // 「新片」只在首页第一页、没筛分类、没搜索时才算得准（其它视图拿到的是另一批片）
-    const atHome = S.view === 'home' && !S.detail && !S.cat && !S.kw && S.page === 1;
+    const atHome = S.view === 'home' && !S.detail && !S.cat && !S.kw && !S.year && !S.area && S.page === 1;
     const fresh = (atHome && had) ? list.filter(v => !before.has(String(v.vod_id))) : [];
 
     if (atHome) {
-      S.list = list;
+      S.list = applyListFilters(list);
       S.listLine = S.line;
       S.total = d.total || S.total;
       S.pages = d.pagecount || S.pages;
@@ -899,7 +1015,9 @@ async function loadRelated(v) {
   try {
     const route = v._src || CFG.apis[S.line];
     const d = await apiRoute(route, { ac: 'videolist', t: v.type_id || null, pagesize: 18 });
-    const list = (d.list || []).filter(x => String(x.vod_id) !== String(v.vod_id)).slice(0, 12);
+    let list = (d.list || []).filter(x => String(x.vod_id) !== String(v.vod_id));
+    if (S.sort === 'year') list.sort((a, b) => yearOf(b) - yearOf(a) || String(b.vod_time || '').localeCompare(String(a.vod_time || '')));
+    list = list.slice(0, 12);
     list.forEach(x => { x._src = route; S.srcOf[String(x.vod_id)] = route; });
     if (!box) return;
     box.innerHTML = list.length
@@ -1142,7 +1260,8 @@ async function switchLine() {
       const d = await api({ ac: 'list' }, false);   // 探一下这条线路活不活
       if (!d || !(d.class || d.list)) throw new Error('empty');
       closePlayer();
-      S.cat = ''; S.kw = ''; S.cats = []; S.listLine = i;
+      S.cat = ''; S.kw = ''; S.cats = []; S.listLine = i; S.year = ''; S.area = '';
+      renderFilters();
       if ($('#q')) { $('#q').value = ''; $('#clr').hidden = true; }
       location.hash = '#/';
       loadCats(); load(true);
@@ -1369,6 +1488,16 @@ document.addEventListener('click', e => {
 
   if (e.target.closest('#clr')) { $('#q').value = ''; $('#clr').hidden = true; S.kw = ''; S.searchTerms = []; load(true); return; }
 
+  if (e.target.closest('#fReset')) {
+    S.year = ''; S.area = ''; S.cat = ''; S.kw = ''; S.catSrc = null; S.searchTerms = [];
+    if ($('#q')) { $('#q').value = ''; $('#clr').hidden = true; }
+    renderCats();
+    if (S.view === 'detail') { S.detail = null; location.hash = '#/'; }
+    else load(true);
+    window.scrollTo({ top: 0 });
+    return;
+  }
+
   if (e.target.closest('#menuBtn')) { toggleSide(); return; }
   if (e.target.closest('#sideMask')) { closeSide(); return; }
 
@@ -1459,6 +1588,7 @@ document.addEventListener('keydown', e => {
 function setKw(kw) {
   S.kw = String(kw || '').trim();
   S.cat = '';
+  renderFilters();
   const q = $('#q');
   if (q) q.value = S.kw;
   const clr = $('#clr');
@@ -1486,6 +1616,25 @@ $('#searchForm').addEventListener('submit', e => {
 $('#pspeed').addEventListener('change', e => {
   const v = $('#video');
   if (v) v.playbackRate = parseFloat(e.target.value) || 1;
+});
+
+// ── Bộ lọc: năm · quốc gia · thể loại · sắp xếp ──
+document.addEventListener('change', e => {
+  const id = e.target?.id;
+  if (id === 'fYear') S.year = e.target.value;
+  else if (id === 'fArea') S.area = e.target.value;
+  else if (id === 'fSort') S.sort = e.target.value;
+  else if (id === 'fGenre') {
+    S.cat = e.target.value;
+    S.kw = ''; S.searchTerms = [];
+    S.catSrc = S.region ? (S.regionCats[e.target.value] || null) : null;
+    if ($('#q')) { $('#q').value = ''; $('#clr').hidden = true; }
+    renderCats();
+  } else return;
+  renderFilters();
+  if (S.view === 'detail') { S.detail = null; location.hash = '#/'; }
+  else load(true);
+  window.scrollTo({ top: 0 });
 });
 
 window.addEventListener('hashchange', route);
@@ -1552,6 +1701,7 @@ $('#logoutBtn').addEventListener('click', () => {
 function startApp() {
   $('#app').innerHTML = skeleton();
   renderRegions();
+  renderFilters();
   (async () => {
     await loadCats();
     if (/^#\/v\/\d+/.test(location.hash)) { route(); }
