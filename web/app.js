@@ -133,6 +133,7 @@ const S = {
   year: '',                  // lọc theo năm phát hành: '' = tất cả, '2026'…, 'pre' = trước đó
   area: '',                  // lọc theo quốc gia (vod_area): '' = tất cả, hoặc id trong AREA_OPTS
   sort: 'year',              // 'year' = năm phát hành mới nhất trước (mặc định), 'time' = mới cập nhật
+  homeScroll: 0,             // vị trí cuộn trang danh sách (quay lại đúng chỗ sau khi xem phim)
 };
 
 /* ── 骨架屏 ─────────────────────────── */
@@ -963,6 +964,8 @@ function detailHTML(v) {
 const goHome = () => { location.hash = '#/'; };
 
 async function renderDetail(id) {
+  // Rời danh sách sang trang phim → nhớ vị trí cuộn để bấm back quay lại đúng chỗ.
+  if (S.view === 'home') S.homeScroll = window.scrollY;
   S.view = 'detail';
   S.detail = { vod_id: String(id) };
   const app = $('#app');
@@ -1383,8 +1386,17 @@ function route() {
     return;
   }
   if (S.view === 'detail') {
+    // Bấm back/logo từ trang phim → S.detail vẫn còn: dựng lại danh sách đã tải từ bộ nhớ
+    // và trả đúng vị trí cuộn (không tải lại trang 1). Ngược lại (đổi thể loại / bộ lọc /
+    // từ khoá ngay từ trang phim) — các chỗ đó đã xoá S.detail trước khi đổi hash → nạp lại.
+    const back = S.detail !== null && S.list.length > 0;
     S.detail = null;
-    load(true);
+    if (back) {
+      render();
+      window.scrollTo({ top: S.homeScroll || 0 });
+    } else {
+      load(true);
+    }
   }
 }
 
@@ -1395,6 +1407,7 @@ document.addEventListener('click', e => {
   if (brand) {
     e.preventDefault();
     if (!location.hash || location.hash === '#' || location.hash === '#/') { location.reload(); return; }
+    S.homeScroll = 0;          // bấm logo = về đầu trang
     location.hash = '#/';
     window.scrollTo({ top: 0 });
     return;
@@ -1699,6 +1712,8 @@ $('#logoutBtn').addEventListener('click', () => {
 
 /* ── 启动 ───────────────────────────── */
 function startApp() {
+  // Tự quản lý vị trí cuộn (SPA): tránh trình duyệt tự khôi phục sai khi back từ trang phim.
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
   $('#app').innerHTML = skeleton();
   renderRegions();
   renderFilters();
