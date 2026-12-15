@@ -1,9 +1,9 @@
 /* AUTO-GENERATED bởi probe/region_probe.py — đừng sửa tay.
    Bảng vùng miền: route proxy → category / từ khoá của nguồn.
-   Cập nhật: 2026-12-15 14:50 (giờ VN)
+   Cập nhật: 2026-12-15 22:32 (giờ VN)
 */
 window.REGION_MAP = {
- "at": "2026-12-15 14:50",
+ "at": "2026-12-15 22:32",
  "regions": [
   {
    "id": "jp",
@@ -16,16 +16,16 @@ window.REGION_MAP = {
      "n": 60137,
      "srcs": [
       {
-       "api": "/api10/",
+       "api": "/api12/",
        "tid": 23,
        "n": 26077,
-       "src": "aosikazy.com"
+       "src": "aosikazy6.com"
       },
       {
-       "api": "/api/",
+       "api": "/api10/",
        "tid": 23,
        "n": 24169,
-       "src": "apiyutu.com"
+       "src": "apilsbzy1.com"
       },
       {
        "api": "/api6/",
@@ -40,10 +40,10 @@ window.REGION_MAP = {
      "n": 14734,
      "srcs": [
       {
-       "api": "/api4/",
+       "api": "/api/",
        "tid": 34,
        "n": 14734,
-       "src": "apilsbzy5.com"
+       "src": "apilsbzy3.com"
       }
      ]
     },
@@ -58,10 +58,10 @@ window.REGION_MAP = {
        "src": "jkunzyapi.com"
       },
       {
-       "api": "/api/",
+       "api": "/api10/",
        "tid": 24,
        "n": 4310,
-       "src": "apiyutu.com"
+       "src": "apilsbzy1.com"
       },
       {
        "api": "/api11/",
@@ -76,10 +76,10 @@ window.REGION_MAP = {
      "n": 14170,
      "srcs": [
       {
-       "api": "/api/",
+       "api": "/api10/",
        "tid": 36,
        "n": 14170,
-       "src": "apiyutu.com"
+       "src": "apilsbzy1.com"
       }
      ]
     },
@@ -132,10 +132,10 @@ window.REGION_MAP = {
      "n": 15410,
      "srcs": [
       {
-       "api": "/api12/",
+       "api": "/api4/",
        "tid": 2,
        "n": 15410,
-       "src": "apilj.com"
+       "src": "api.11bat.com"
       }
      ]
     },
@@ -168,10 +168,10 @@ window.REGION_MAP = {
      "n": 5493,
      "srcs": [
       {
-       "api": "/api/",
+       "api": "/api10/",
        "tid": 29,
        "n": 5493,
-       "src": "apiyutu.com"
+       "src": "apilsbzy1.com"
       }
      ]
     }
@@ -194,9 +194,9 @@ window.REGION_MAP = {
        "src": "slapibf.com"
       },
       {
-       "api": "/api12/",
+       "api": "/api4/",
        "n": 97,
-       "src": "apilj.com"
+       "src": "api.11bat.com"
       },
       {
        "api": "/api6/",
@@ -271,7 +271,7 @@ window.REGION_MAP = {
       {
        "api": "/api13/",
        "n": 152,
-       "src": "91md.me"
+       "src": "bt4.cc"
       },
       {
        "api": "/api7/",
@@ -309,9 +309,9 @@ window.REGION_MAP = {
        "src": "slapibf.com"
       },
       {
-       "api": "/api12/",
+       "api": "/api4/",
        "n": 95,
-       "src": "apilj.com"
+       "src": "api.11bat.com"
       }
      ]
     }
@@ -344,9 +344,9 @@ window.REGION_MAP = {
        "src": "slapibf.com"
       },
       {
-       "api": "/api5/",
+       "api": "/api4/",
        "n": 500,
-       "src": "155api.com"
+       "src": "api.11bat.com"
       }
      ]
     }
@@ -367,18 +367,6 @@ window.REGION_MAP = {
        "tid": 2,
        "n": 40296,
        "src": "lbapi9.com"
-      }
-     ]
-    },
-    {
-     "label": "国产专区",
-     "n": 37137,
-     "srcs": [
-      {
-       "api": "/api11/",
-       "tid": 20,
-       "n": 37137,
-       "src": "api.ddapi.cc"
       }
      ]
     },
@@ -415,6 +403,24 @@ window.REGION_MAP = {
        "tid": 22,
        "n": 8648,
        "src": "slapibf.com"
+      }
+     ]
+    },
+    {
+     "label": "国产人妻",
+     "n": 7251,
+     "srcs": [
+      {
+       "api": "/api/",
+       "tid": 49,
+       "n": 3695,
+       "src": "apilsbzy3.com"
+      },
+      {
+       "api": "/api10/",
+       "tid": 64,
+       "n": 3556,
+       "src": "apilsbzy1.com"
       }
      ]
     }

@@ -21,7 +21,7 @@ services:
       # Dòng 1 của .api-proxy → /api/
       - type: rewrite
         source: /api/*
-        destination: https://apiyutu.com/api.php/provide/vod/*
+        destination: https://apilsbzy3.com/api.php/provide/vod/*
       # Dòng 2 → /api2/
       - type: rewrite
         source: /api2/*
@@ -33,7 +33,7 @@ services:
       # Dòng 4 → /api4/
       - type: rewrite
         source: /api4/*
-        destination: https://apilsbzy5.com/api.php/provide/vod/*
+        destination: http://api.11bat.com/api.php/provide/vod/*
       # Dòng 5 → /api5/
       - type: rewrite
         source: /api5/*
@@ -57,7 +57,7 @@ services:
       # Dòng 10 → /api10/ (category Nhật 有码/无码)
       - type: rewrite
         source: /api10/*
-        destination: https://aosikazy.com/api.php/provide/vod/*
+        destination: https://apilsbzy1.com/api.php/provide/vod/*
       # Dòng 11 → /api11/ (đa dạng nhỏ: Nhật/Thái/Đài/Hàn theo từ khoá)
       - type: rewrite
         source: /api11/*
@@ -65,11 +65,11 @@ services:
       # Dòng 12 → /api12/ (欧美极品/日韩无码)
       - type: rewrite
         source: /api12/*
-        destination: https://apilj.com/api.php/provide/vod/*
+        destination: https://aosikazy6.com/api.php/provide/vod/*
       # Dòng 13 → /api13/ (studio Đài 麻豆/91制片, Thái theo từ khoá)
       - type: rewrite
         source: /api13/*
-        destination: https://91md.me/api.php/provide/vod/*
+        destination: https://bt4.cc/api.php/provide/vod/*
       # Ảnh thumbnail → service resize (query ?u=&w= đi nguyên qua rewrite)
       - type: rewrite
         source: /img/*
