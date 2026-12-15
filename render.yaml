@@ -1,7 +1,7 @@
 # Render Blueprint — RedNight
-# Site tĩnh + 8 route rewrite làm proxy cùng-origin sang nguồn 苹果CMS (MacCMS)
+# Site tĩnh + 13 route rewrite làm proxy cùng-origin sang nguồn 苹果CMS (MacCMS)
 # + 1 service Python resize ảnh (img/imgproxy.py) đằng sau /img/*.
-# Đổi nguồn phim = sửa 8 destination /api* dưới đây (khớp web/.api-proxy) rồi push lại.
+# Đổi nguồn phim = sửa 13 destination /api* dưới đây (khớp web/.api-proxy) rồi push lại.
 services:
   - type: web
     name: rednight
@@ -50,6 +50,26 @@ services:
       - type: rewrite
         source: /api8/*
         destination: https://fhapi9.com/api.php/provide/vod/*
+      # Dòng 9 → /api9/ (thêm 2026-12-15: kho mới, intake cao)
+      - type: rewrite
+        source: /api9/*
+        destination: https://jingpinx.com/api.php/provide/vod/*
+      # Dòng 10 → /api10/ (category Nhật 有码/无码)
+      - type: rewrite
+        source: /api10/*
+        destination: https://aosikazy.com/api.php/provide/vod/*
+      # Dòng 11 → /api11/ (đa dạng nhỏ: Nhật/Thái/Đài/Hàn theo từ khoá)
+      - type: rewrite
+        source: /api11/*
+        destination: https://api.ddapi.cc/api.php/provide/vod/*
+      # Dòng 12 → /api12/ (欧美极品/日韩无码)
+      - type: rewrite
+        source: /api12/*
+        destination: https://apilj.com/api.php/provide/vod/*
+      # Dòng 13 → /api13/ (studio Đài 麻豆/91制片, Thái theo từ khoá)
+      - type: rewrite
+        source: /api13/*
+        destination: https://91md.me/api.php/provide/vod/*
       # Ảnh thumbnail → service resize (query ?u=&w= đi nguyên qua rewrite)
       - type: rewrite
         source: /img/*

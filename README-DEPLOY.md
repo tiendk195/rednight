@@ -124,7 +124,7 @@ category cho đẹp.
 
 | File | Vai trò |
 |---|---|
-| `render.yaml` | 8 route `/api/` … `/api8/`, mỗi route là 1 nguồn MacCMS (proxy cùng-origin) |
+| `render.yaml` | 13 route `/api/` … `/api13/`, mỗi route là 1 nguồn MacCMS (proxy cùng-origin) |
 | `web/.api-proxy` | 8 dòng y hệt, để deploy kiểu VPS/nginx cũng ra đúng 8 block |
 | `web/region-map.js` | **tự sinh** — bảng `route + type_id` nào thuộc vùng nào (nạp trước `app.js`) |
 | `probe/region_probe.py` | dò từng nguồn, kiểm tra nội dung 10 phim mẫu, sinh `region-map.js` |

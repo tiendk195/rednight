@@ -239,7 +239,8 @@ async def main():
             print(f"\n{r['flag']} {r['name']} ({r['kind']})")
             for c in r["cats"]:
                 tag = c.get("label")
-                print(f"   {c['api']:<8} {c['src']:<22} {tag:<16} {c['n']:>8}")
+                srcs = ",".join(s["src"] for s in c["srcs"][:3])
+                print(f"   {c['n']:>8}  {tag:<16} {srcs}")
 
 
 if __name__ == "__main__":

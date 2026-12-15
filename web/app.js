@@ -4,7 +4,7 @@
 const CFG = {
   // 线路表：/api/ 是主源，/api2/…/api5/ 是备源（.api-proxy 写第2…5行才有）。
   // 主源拿不到数据时自动往后切；只配了一个源的站，后几条会 404，跳过即可。
-  apis: ['/api/', '/api2/', '/api3/', '/api4/', '/api5/', '/api6/', '/api7/', '/api8/'],
+  apis: ['/api/', '/api2/', '/api3/', '/api4/', '/api5/', '/api6/', '/api7/', '/api8/', '/api9/', '/api10/', '/api11/', '/api12/', '/api13/'],
   pageSize: 24,              // so video moi trang
   hotCats: 14,               // so muc toi da tren thanh danh muc
   regionMix: 3,              // vùng "Tất cả": gộp tối đa bao nhiêu nhóm thể loại
