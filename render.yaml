@@ -21,7 +21,7 @@ services:
       # Dòng 1 của .api-proxy → /api/
       - type: rewrite
         source: /api/*
-        destination: https://apilsbzy3.com/api.php/provide/vod/*
+        destination: https://apilsbzy5.com/api.php/provide/vod/*
       # Dòng 2 → /api2/
       - type: rewrite
         source: /api2/*
@@ -69,7 +69,7 @@ services:
       # Dòng 13 → /api13/ (studio Đài 麻豆/91制片, Thái theo từ khoá)
       - type: rewrite
         source: /api13/*
-        destination: https://bt4.cc/api.php/provide/vod/*
+        destination: https://91md.me/api.php/provide/vod/*
       # Ảnh thumbnail → service resize (query ?u=&w= đi nguyên qua rewrite)
       - type: rewrite
         source: /img/*
