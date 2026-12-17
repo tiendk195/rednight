@@ -1,9 +1,9 @@
 /* AUTO-GENERATED bởi probe/region_probe.py — đừng sửa tay.
    Bảng vùng miền: route proxy → category / từ khoá của nguồn.
-   Cập nhật: 2026-12-16 16:33 (giờ VN)
+   Cập nhật: 2026-12-17 08:51 (giờ VN)
 */
 window.REGION_MAP = {
- "at": "2026-12-16 16:33",
+ "at": "2026-12-17 08:51",
  "regions": [
   {
    "id": "jp",
@@ -25,7 +25,7 @@ window.REGION_MAP = {
        "api": "/api10/",
        "tid": 23,
        "n": 24184,
-       "src": "apilsbzy1.com"
+       "src": "apiyutu.com"
       },
       {
        "api": "/api6/",
@@ -43,7 +43,7 @@ window.REGION_MAP = {
        "api": "/api/",
        "tid": 34,
        "n": 14754,
-       "src": "apilsbzy5.com"
+       "src": "apilsbzy3.com"
       }
      ]
     },
@@ -61,7 +61,7 @@ window.REGION_MAP = {
        "api": "/api10/",
        "tid": 24,
        "n": 4314,
-       "src": "apilsbzy1.com"
+       "src": "apiyutu.com"
       },
       {
        "api": "/api11/",
@@ -79,7 +79,7 @@ window.REGION_MAP = {
        "api": "/api10/",
        "tid": 36,
        "n": 14190,
-       "src": "apilsbzy1.com"
+       "src": "apiyutu.com"
       }
      ]
     },
@@ -105,7 +105,7 @@ window.REGION_MAP = {
    "cats": [
     {
      "label": "欧美性爱",
-     "n": 23581,
+     "n": 23582,
      "srcs": [
       {
        "api": "/api8/",
@@ -122,7 +122,7 @@ window.REGION_MAP = {
       {
        "api": "/api11/",
        "tid": 43,
-       "n": 617,
+       "n": 618,
        "src": "api.ddapi.cc"
       }
      ]
@@ -171,7 +171,7 @@ window.REGION_MAP = {
        "api": "/api10/",
        "tid": 29,
        "n": 5493,
-       "src": "apilsbzy1.com"
+       "src": "apiyutu.com"
       }
      ]
     }
@@ -221,7 +221,7 @@ window.REGION_MAP = {
     {
      "label": "台湾",
      "kw": "台湾",
-     "n": 6945,
+     "n": 6946,
      "srcs": [
       {
        "api": "/api2/",
@@ -395,6 +395,18 @@ window.REGION_MAP = {
      ]
     },
     {
+     "label": "国产专区",
+     "n": 37236,
+     "srcs": [
+      {
+       "api": "/api11/",
+       "tid": 20,
+       "n": 37236,
+       "src": "api.ddapi.cc"
+      }
+     ]
+    },
+    {
      "label": "国产裸聊",
      "n": 16558,
      "srcs": [
@@ -414,19 +426,7 @@ window.REGION_MAP = {
        "api": "/api/",
        "tid": 43,
        "n": 10296,
-       "src": "apilsbzy5.com"
-      }
-     ]
-    },
-    {
-     "label": "国产色情",
-     "n": 8652,
-     "srcs": [
-      {
-       "api": "/api3/",
-       "tid": 22,
-       "n": 8652,
-       "src": "slapibf.com"
+       "src": "apilsbzy3.com"
       }
      ]
     }
