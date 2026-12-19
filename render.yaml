@@ -53,7 +53,7 @@ services:
       # Dòng 9 → /api9/ (thêm 2026-12-15: kho mới, intake cao)
       - type: rewrite
         source: /api9/*
-        destination: https://jingpinx.com/api.php/provide/vod/*
+        destination: https://jingpinx2.com/api.php/provide/vod/*
       # Dòng 10 → /api10/ (category Nhật 有码/无码)
       - type: rewrite
         source: /api10/*
@@ -69,7 +69,7 @@ services:
       # Dòng 13 → /api13/ (studio Đài 麻豆/91制片, Thái theo từ khoá)
       - type: rewrite
         source: /api13/*
-        destination: https://91md.me/api.php/provide/vod/*
+        destination: https://bt4.cc/api.php/provide/vod/*
       # Ảnh thumbnail → service resize (query ?u=&w= đi nguyên qua rewrite)
       - type: rewrite
         source: /img/*
