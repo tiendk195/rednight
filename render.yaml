@@ -57,7 +57,7 @@ services:
       # Dòng 10 → /api10/ (category Nhật 有码/无码)
       - type: rewrite
         source: /api10/*
-        destination: https://apilsbzy1.com/api.php/provide/vod/*
+        destination: https://apiyutu.com/api.php/provide/vod/*
       # Dòng 11 → /api11/ (đa dạng nhỏ: Nhật/Thái/Đài/Hàn theo từ khoá)
       - type: rewrite
         source: /api11/*
