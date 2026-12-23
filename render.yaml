@@ -21,7 +21,7 @@ services:
       # Dòng 1 của .api-proxy → /api/
       - type: rewrite
         source: /api/*
-        destination: https://apilsbzy3.com/api.php/provide/vod/*
+        destination: https://apilsbzy5.com/api.php/provide/vod/*
       # Dòng 2 → /api2/
       - type: rewrite
         source: /api2/*
@@ -53,11 +53,11 @@ services:
       # Dòng 9 → /api9/ (thêm 2026-12-15: kho mới, intake cao)
       - type: rewrite
         source: /api9/*
-        destination: https://jingpinx.com/api.php/provide/vod/*
+        destination: https://apiyutu.com/api.php/provide/vod/*
       # Dòng 10 → /api10/ (category Nhật 有码/无码)
       - type: rewrite
         source: /api10/*
-        destination: https://apilsbzy1.com/api.php/provide/vod/*
+        destination: https://jingpinx2.com/api.php/provide/vod/*
       # Dòng 11 → /api11/ (đa dạng nhỏ: Nhật/Thái/Đài/Hàn theo từ khoá)
       - type: rewrite
         source: /api11/*
