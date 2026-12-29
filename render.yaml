@@ -21,7 +21,7 @@ services:
       # Dòng 1 của .api-proxy → /api/
       - type: rewrite
         source: /api/*
-        destination: https://apilsbzy5.com/api.php/provide/vod/*
+        destination: https://apilsbzy3.com/api.php/provide/vod/*
       # Dòng 2 → /api2/
       - type: rewrite
         source: /api2/*
