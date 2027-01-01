@@ -53,7 +53,7 @@ services:
       # Dòng 9 → /api9/ (thêm 2026-12-15: kho mới, intake cao)
       - type: rewrite
         source: /api9/*
-        destination: https://apilsbzy1.com/api.php/provide/vod/*
+        destination: https://apiyutu.com/api.php/provide/vod/*
       # Dòng 10 → /api10/ (category Nhật 有码/无码)
       - type: rewrite
         source: /api10/*
