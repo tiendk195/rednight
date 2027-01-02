@@ -1,9 +1,9 @@
 /* AUTO-GENERATED bởi probe/region_probe.py — đừng sửa tay.
    Bảng vùng miền: route proxy → category / từ khoá của nguồn.
-   Cập nhật: 2027-01-01 08:58 (giờ VN)
+   Cập nhật: 2027-01-02 09:06 (giờ VN)
 */
 window.REGION_MAP = {
- "at": "2027-01-01 08:58",
+ "at": "2027-01-02 09:06",
  "regions": [
   {
    "id": "jp",
@@ -25,19 +25,13 @@ window.REGION_MAP = {
     },
     {
      "label": "日本有码",
-     "n": 60594,
+     "n": 36223,
      "srcs": [
       {
        "api": "/api12/",
        "tid": 23,
-       "n": 26316,
+       "n": 26332,
        "src": "aosikazy6.com"
-      },
-      {
-       "api": "/api9/",
-       "tid": 23,
-       "n": 24387,
-       "src": "apiyutu.com"
       },
       {
        "api": "/api6/",
@@ -48,20 +42,32 @@ window.REGION_MAP = {
      ]
     },
     {
+     "label": "日本女优",
+     "n": 14979,
+     "srcs": [
+      {
+       "api": "/api/",
+       "tid": 34,
+       "n": 14979,
+       "src": "apilsbzy3.com"
+      }
+     ]
+    },
+    {
      "label": "日本无码",
-     "n": 14451,
+     "n": 14457,
      "srcs": [
       {
        "api": "/api6/",
        "tid": 3,
-       "n": 9093,
+       "n": 9095,
        "src": "jkunzyapi.com"
       },
       {
        "api": "/api9/",
        "tid": 24,
-       "n": 4373,
-       "src": "apiyutu.com"
+       "n": 4377,
+       "src": "apilsbzy1.com"
       },
       {
        "api": "/api11/",
@@ -72,32 +78,14 @@ window.REGION_MAP = {
      ]
     },
     {
-     "label": "无码专区",
-     "n": 29659,
+     "label": "日本片商",
+     "n": 14415,
      "srcs": [
       {
-       "api": "/api8/",
-       "tid": 3,
-       "n": 18445,
-       "src": "fhapi9.com"
-      },
-      {
-       "api": "/api5/",
-       "tid": 1,
-       "n": 11214,
-       "src": "155api.com"
-      }
-     ]
-    },
-    {
-     "label": "亚洲有码",
-     "n": 25164,
-     "srcs": [
-      {
-       "api": "/api/",
-       "tid": 26,
-       "n": 25164,
-       "src": "apilsbzy3.com"
+       "api": "/api9/",
+       "tid": 36,
+       "n": 14415,
+       "src": "apilsbzy1.com"
       }
      ]
     }
@@ -111,18 +99,18 @@ window.REGION_MAP = {
    "cats": [
     {
      "label": "欧美性爱",
-     "n": 23751,
+     "n": 23762,
      "srcs": [
       {
        "api": "/api8/",
        "tid": 7,
-       "n": 11786,
+       "n": 11788,
        "src": "fhapi9.com"
       },
       {
        "api": "/api2/",
        "tid": 5,
-       "n": 11344,
+       "n": 11353,
        "src": "lbapi9.com"
       },
       {
@@ -135,36 +123,36 @@ window.REGION_MAP = {
     },
     {
      "label": "欧美极品",
-     "n": 15445,
+     "n": 15447,
      "srcs": [
       {
        "api": "/api4/",
        "tid": 2,
-       "n": 15445,
+       "n": 15447,
        "src": "api.11bat.com"
       }
      ]
     },
     {
      "label": "欧美精品",
-     "n": 10557,
+     "n": 10566,
      "srcs": [
       {
        "api": "/api3/",
        "tid": 30,
-       "n": 10557,
+       "n": 10566,
        "src": "slapibf.com"
       }
      ]
     },
     {
      "label": "欧美系列",
-     "n": 7594,
+     "n": 7595,
      "srcs": [
       {
        "api": "/api5/",
        "tid": 8,
-       "n": 7594,
+       "n": 7595,
        "src": "155api.com"
       }
      ]
@@ -177,7 +165,7 @@ window.REGION_MAP = {
        "api": "/api9/",
        "tid": 29,
        "n": 5493,
-       "src": "apiyutu.com"
+       "src": "apilsbzy1.com"
       }
      ]
     }
@@ -192,7 +180,7 @@ window.REGION_MAP = {
     {
      "label": "越南",
      "kw": "越南",
-     "n": 859,
+     "n": 860,
      "srcs": [
       {
        "api": "/api3/",
@@ -227,7 +215,7 @@ window.REGION_MAP = {
     {
      "label": "台湾",
      "kw": "台湾",
-     "n": 6994,
+     "n": 6995,
      "srcs": [
       {
        "api": "/api2/",
@@ -262,7 +250,7 @@ window.REGION_MAP = {
     {
      "label": "泰国",
      "kw": "泰国",
-     "n": 1667,
+     "n": 1670,
      "srcs": [
       {
        "api": "/api11/",
@@ -276,12 +264,12 @@ window.REGION_MAP = {
       },
       {
        "api": "/api13/",
-       "n": 153,
-       "src": "91md.me"
+       "n": 154,
+       "src": "bt4.cc"
       },
       {
        "api": "/api7/",
-       "n": 152,
+       "n": 153,
        "src": "madouse.la"
       }
      ]
@@ -297,11 +285,11 @@ window.REGION_MAP = {
     {
      "label": "拉丁",
      "kw": "拉丁",
-     "n": 624,
+     "n": 628,
      "srcs": [
       {
        "api": "/api2/",
-       "n": 130,
+       "n": 131,
        "src": "lbapi9.com"
       },
       {
@@ -311,7 +299,7 @@ window.REGION_MAP = {
       },
       {
        "api": "/api3/",
-       "n": 105,
+       "n": 106,
        "src": "slapibf.com"
       },
       {
@@ -332,7 +320,7 @@ window.REGION_MAP = {
     {
      "label": "韩国",
      "kw": "韩国",
-     "n": 4537,
+     "n": 4540,
      "srcs": [
       {
        "api": "/api8/",
@@ -366,67 +354,73 @@ window.REGION_MAP = {
    "cats": [
     {
      "label": "国产自拍",
-     "n": 17983,
+     "n": 56126,
      "srcs": [
+      {
+       "api": "/api8/",
+       "tid": 10,
+       "n": 38130,
+       "src": "fhapi9.com"
+      },
       {
        "api": "/api5/",
        "tid": 10,
-       "n": 17983,
+       "n": 17996,
        "src": "155api.com"
       }
      ]
     },
     {
+     "label": "国产主播",
+     "n": 40724,
+     "srcs": [
+      {
+       "api": "/api2/",
+       "tid": 2,
+       "n": 40724,
+       "src": "lbapi9.com"
+      }
+     ]
+    },
+    {
      "label": "国产视频",
-     "n": 13550,
+     "n": 13555,
      "srcs": [
       {
        "api": "/api12/",
        "tid": 20,
-       "n": 13550,
+       "n": 13555,
        "src": "aosikazy6.com"
       }
      ]
     },
     {
      "label": "国产探花",
-     "n": 10575,
+     "n": 10591,
      "srcs": [
       {
        "api": "/api/",
        "tid": 43,
-       "n": 10575,
+       "n": 10591,
        "src": "apilsbzy3.com"
-      }
-     ]
-    },
-    {
-     "label": "国产主播",
-     "n": 8815,
-     "srcs": [
-      {
-       "api": "/api12/",
-       "tid": 28,
-       "n": 8815,
-       "src": "aosikazy6.com"
       }
      ]
     },
     {
      "label": "国产人妻",
-     "n": 7380,
+     "n": 7384,
      "srcs": [
       {
        "api": "/api/",
        "tid": 49,
-       "n": 3759,
+       "n": 3761,
        "src": "apilsbzy3.com"
       },
       {
        "api": "/api9/",
        "tid": 64,
-       "n": 3621,
-       "src": "apiyutu.com"
+       "n": 3623,
+       "src": "apilsbzy1.com"
       }
      ]
     }
